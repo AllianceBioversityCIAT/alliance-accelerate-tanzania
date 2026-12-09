@@ -58,7 +58,7 @@ T-2..T-4 do not depend on T-1: they edit docs and comments only, and each one's 
     - `execution.md` quotes the reds and the layout gap.
 
 - [x] **T-2 Sweep the product and design baselines (Group A)**  (deps: none) · Size: S
-  - **Scope:** apply design.md §5 **Group A** exactly:
+  - **Scope:** apply design.md §5 **Group A** exactly, except the addendum row added at execute time (executed under T-3):
     - `docs/prd.md`: the §3 metric, the §5 sentence → dated reversal, US-1, US-7, and AC-6 → "Withdrawn 2026-12-09 (PABRA comment 2a)" with the old text struck through.
     - `docs/ux-ui/design.md`: principle 3; the route-map `/dashboard` entry **with** its "NOT the admin export…" continuation line; the ⚠️ "CSV export is NOT absent" note rewritten as history, keeping its universal-negative lesson; the Discovery Dashboard screen row.
     - Touch nothing in the "left as they are" list.
@@ -81,7 +81,7 @@ T-2..T-4 do not depend on T-1: they edit docs and comments only, and each one's 
     - the `ExportModule` row sentence; the `GET /api/v1/actors` row "map/dashboard/CSV inherit" → "map/dashboard inherit"; the §4 removed-rows note "and stays…" → dated removal; the "CSV export:" bullet; the disclosure-set bullet "map/dashboard/CSV"; the "No list, map, dashboard or CSV path" sentence.
     - **ADR-013:** row text unchanged, and the dated note from design.md §5 is appended (DD-4).
     - **PRD §5 follow-up (added 2026-12-09, user decision at the T-2 gate):** the Group A addendum row in design.md §5. In `docs/prd.md`, reword only "…by widening the public one" so that it no longer names the removed public download as current.
-  - **Traces:** FR-3 (3.1 for this file, and the "ADR rows not rewritten" clause) · design.md §5 Group B, DD-4, P-6
+  - **Traces:** FR-3 (3.1 for this file, and the "ADR rows not rewritten" clause) · design.md §5 Group B, DD-4, P-6 · design.md §5 Group A addendum row (PRD §5 follow-up)
   - **Files:** `docs/trd/trd.md`; `docs/prd.md` (the PRD §5 follow-up only)
   - **Verify:**
     - `grep -nE "CSV|Download view|export the view" docs/trd/trd.md` → was 10 hits at `0c5cfd6`. Afterwards each remaining hit is one of:
@@ -90,6 +90,7 @@ T-2..T-4 do not depend on T-1: they edit docs and comments only, and each one's 
       - the cancelled admin export `GET /api/v1/export` note;
       - a dated 2026-12-09 statement that the dashboard CSV was removed;
       - ADR-013's two untouched mentions plus its appended note.
+    - `grep -n "widening the public one" docs/prd.md` → 0 hits (PRD §5 follow-up; added at validation, R-5).
     - `git diff staging -- docs/trd/trd.md` shows the ADR-013 row changed **only** by an appended note: the original row text is a prefix of the new row.
   - **Falsifier:** edit "CSV" out of the ADR-013 text → the prefix check fails. Skip the removed-rows note → its "and stays" hit survives the grep.
   - **Red run (observed at specify time, `0c5cfd6`):** `grep -cE "CSV|Download view|export the view" docs/trd/trd.md` → `10`, with live "stays" at the §4 removed-rows note.
@@ -136,7 +137,7 @@ T-2..T-4 do not depend on T-1: they edit docs and comments only, and each one's 
 | FR-1 1.2 (no "export the view") | T-1 |
 | FR-1 1.3 (empty, loading, error: none) | T-1 (empty-state case). Loading and error are covered structurally: the error branch returns before the toolbar, and loading shows no actors. Once the button is deleted, no code path can render it, which grep (3) proves. |
 | FR-2 2.1 (symbols gone) + AND IT MUST (builds) | T-1 |
-| FR-3 3.1 (live docs sweep) + BUT (archive frozen) | T-2 (Group A), T-3 (Group B), T-4 (Group C). Each grep is scoped to non-archived files. |
+| FR-3 3.1 (live docs sweep) + BUT (archive frozen) | T-2 (Group A), T-3 (Group B and the Group A addendum row), T-4 (Group C). Each grep is scoped to non-archived files. |
 | FR-3 3.2 (AC-6 withdrawn; metric, US-1, US-7) | T-2 |
 | FR-3 "ADR rows not rewritten" | T-3 |
 | NFR-1 (no collateral change) | T-1 |

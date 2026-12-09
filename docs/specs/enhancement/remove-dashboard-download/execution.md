@@ -78,9 +78,9 @@
 
 #### Attempt 2 — PASS
 - **Effort:** high (bumped one level after the FAIL). Rework brief: fix only the two FAIL lines, and prefer deletion (KZ-008, KZ-actors--consent-intake--intake-required-fields-1).
-- **Files changed:** `docs/prd.md` only (attempt 2 delta): the §5 sentence "No public or administrative data download of any kind exists." was deleted, and US-7 now ends at "…was removed 2026-12-09 (PABRA comment 2a)." Combined diff vs HEAD: `docs/prd.md` 10 lines, `docs/ux-ui/design.md` 26 lines (+14 / −22).
+- **Files changed:** `docs/prd.md` only (attempt 2 delta): the §5 sentence "No public or administrative data download of any kind exists." was deleted, and US-7 now ends at "…was removed 2026-12-09 (PABRA comment 2a)." Combined diff vs HEAD: `docs/prd.md` 10 lines, `docs/ux-ui/design.md` 26 lines (+14 / −22 in all: prd +5/−5, design +9/−17). Measured at validation (R-8): `git diff 7f2d39e c6ed14a` over the two files is 101 lines long, context and headers included, which matches the Reviewer's "101-line diff" below; the changed-line count is +14 / −22.
 - **continuations: 1** (the T-2 falsifier, which the first completion report named Not Done). The same worker was messaged and ran it on scratch copies: restoring the §5 "This does not remove…" sentence gave a live non-dated hit at prd:62; reinserting CSV into US-1 gave a CSV hit at prd:66, outside the left list. The repo files were not touched. Caveat: falsifier 2 reworded the US-1 sentence, since HEAD's exact wording no longer applies.
-- **Implementer verification:** `of any kind` → only `docs/ux-ui/design.md:96` ("no CSV export of any kind exists now", verified true by the attempt-1 Reviewer); grep 1 hits prd 62, 72 and design 93–95, 99, all in dated notes; `AC-6` → line 85 Withdrawn.
+- **Implementer verification:** `of any kind` → only `docs/ux-ui/design.md:96` ("no CSV export of any kind exists now", verified true by the attempt-1 Reviewer); grep 1 hits prd 62, 72 and design 94, 95, 99, all in dated notes; `AC-6` → line 85 Withdrawn.
 - **Evidence re-run (Leader-inline): VERIFIED.** `git status` → only prd, design and execution modified; `of any kind` → design.md:96 only; grep-1 count prd 2, design 3.
 - **Reviewer verdict: PASS.** "Both attempt-1 issues are fixed. I checked every factual sentence the combined 101-line diff adds against the code and found none that is false. All nine Group A sites match design.md §5. Nothing on the 'left as they are' list was touched, and AC-6 is struck through and dated, not deleted." The Reviewer independently confirmed "no CSV export of any kind exists now": the only downloads left are the admin template link and the consent-document presigned URL.
 - **ADVISORY (recorded only):**
@@ -123,7 +123,7 @@
 ### T-4 Sweep guides, persona and code comments (Group C) — PASS (attempt 2 of 3)
 
 - **Date:** 2026-12-09
-- **Concurrency check:** `git log --all` on the 14 Group C paths → newest commits all contained in `staging` / `main`. Local dev servers were stopped before dispatch (port 3000 freed; leftover `next start-server.js` PID stopped).
+- **Concurrency check:** `git log --all` on the 14 Group C paths *(note at validation, A-3: the path list was not recorded at the time. T-4's Files list names 12 paths; measured afterwards, `db07b05` holds 14 files, those 12 plus this spec's `execution.md` and `tasks.md`)* → newest commits all contained in `staging` / `main`. Local dev servers were stopped before dispatch (port 3000 freed; leftover `next start-server.js` PID stopped).
 - **Skills:** `cognitive-doc-design` (task default).
 
 #### Attempt 1 — FAIL
@@ -152,7 +152,7 @@
 - **spawns:** Implementer (attempt 2) 6 calls, 66,840 tokens, ended complete; Reviewer (attempt 2) ended complete.
 - **Requirements covered:** FR-3 3.1 (guides, persona, code comments), NFR-3, NFR-2 (re-run).
 - **Issues encountered:** `backend/node_modules` was missing; the Implementer ran `npm ci` and `npx prisma generate`. A pre-existing Windows-only backend failure was confirmed as such (see attempt 1).
-- **Running totals vs budget:** tasks 4 of 4 · review rounds 7 of 7 (T-1: 1, T-2: 2, T-3: 1, T-4: 2; within budget) · code LOC +52/−1143 (T-1 overrun accepted by the user) · comment and doc lines T-4 +29/−22.
+- **Running totals vs budget:** tasks 4 of 4 · review rounds 6 of 7 (T-1: 1, T-2: 2, T-3: 1, T-4: 2; within budget; corrected from "7 of 7" at validation, R-2) · code LOC +52/−1143 (T-1 overrun accepted by the user) · comment and doc lines T-4 +29/−22.
 - **Final verification:** green, apart from the pre-existing Windows-only backend failure, which is not attributable to this spec.
 
 ## Summary
@@ -164,10 +164,42 @@ All four tasks are complete (2026-12-09).
 | T-1 Remove the dashboard download and its code | PASS | 1 | `7f2d39e` |
 | T-2 PRD + UX baseline sweep | PASS | 2 (FAIL: over-broad "no download of any kind" claims) | `c6ed14a` |
 | T-3 TRD sweep + PRD §5 follow-up | PASS | 1 | `60dc74e` |
-| T-4 Guides, persona and code comments | PASS | 2 (FAIL: "any served files" in a header comment) | (this commit) |
+| T-4 Guides, persona and code comments | PASS | 2 (FAIL: "any served files" in a header comment) | `db07b05` |
 
 - **Requirements:** FR-1, FR-2, FR-3 (3.1, 3.2, the ADR clause) and NFR-1..NFR-3 are all covered. The layout gap was closed by the user's visual check at desktop, mobile and tablet.
-- **Budget:** 4/4 tasks, 7/7 review rounds. LOC deletion overrun (−1143 vs ≈ −650) accepted by the user at the T-1 gate.
+- **Budget:** 4/4 tasks, 6/7 review rounds (corrected from 7/7 at validation, R-2). LOC deletion overrun (−1143 vs ≈ −650) accepted by the user at the T-1 gate.
 - **Execute-time spec edits:** the design.md §5 Group A addendum and the T-3 scope addition (the PRD §5 follow-up), approved by the user.
 - **Recurring finding:** both FAILs were new over-broad universal negatives (KZ-008), each written while removing a false claim. Candidate for the Kaizen retrospective at archive.
-- **Outside this spec:** (1) `consent-evidence-immutability.spec.ts` fails on Windows on `staging` (path separator); (2) persona drift (`akili doctor --agents`), to fix separately; (3) frontend deploy after merge (design.md §7); (4) Jira ticket, pending the user's choice of epic.
+- **Outside this spec:** (1) `consent-evidence-immutability.spec.ts` fails on Windows on `staging` (path separator); (2) persona drift (`akili doctor --agents`), to fix separately; (3) frontend deploy after merge (design.md §7); (4) Jira: Task [ATP-103](https://cgiarmel.atlassian.net/browse/ATP-103) under the new epic [ATP-102](https://cgiarmel.atlassian.net/browse/ATP-102) "PABRA review comments (December 2026)", both In Progress (created 2026-12-09 with the user's approval). Move ATP-103 to Done after the merge.
+
+## Validation Remediation (2026-12-09)
+
+The user chose option (a) after `/akili-validate`: fix both FAILs and every fixable WARN. Findings are numbered as in `validation-report.md` §9.
+
+| Finding | Fix | By |
+|---|---|---|
+| R-1 FAIL | `infra/30-frontend/template.yaml`: the nosniff comment now reads as general hardening for every static response CloudFront serves. It makes no CSV claim. `Override: true` is unchanged. | Implementer |
+| R-2 FAIL | Review rounds corrected from 7 of 7 to 6 of 7 (T-4 totals and Summary). | Leader |
+| R-3 | `frontend/lib/api/actors.ts`: the stale "45" dropped at lines 11 and 78. | Implementer |
+| R-4, R-6 | Dated notes on FR-2 2.1 (exception list) and NFR-3 (`backend/src` scope; no new failures vs `staging`). | Leader |
+| R-5 | Backward sweep of the T-3 amendment: `design.md` header, T-2 "exactly, except…", T-3 Traces and a new Verify line, coverage table. | Leader |
+| R-7 | `requirements.md` §3 relabelled "(pre-change baseline, 2026-12-09)". | Leader |
+| R-8, A-3 | T-2 hit lines (94, 95, 99) and diff figures reconciled with measurements. T-4 concurrency note: the path list was not recorded; `db07b05` measured afterwards at 14 files. Summary commit filled in. | Leader |
+| R-9 | Accepted: no control exists anywhere in the component, so a loading-only control has nothing to render from. | User (option a) |
+| R-10, A-4, A-5 | Follow-ups outside this spec (frontend flakes; CSV import labels; persona drift and the Windows test failure). | — |
+| A-1 | Accepted at archive, as the report recommends. | — |
+| A-2 | Doc-line budget: ≈ 45 estimated, ≈ +51 / −52 actual (validator count); no metric had been defined. | — |
+
+- **Implementer:** 1 spawn, 8 tool calls, 78,816 tokens, ended complete. It reported SAM validate as unverifiable (`sam: command not found`): bash finds only `sam.cmd`.
+- **Evidence re-run (Leader-inline): VERIFIED, with one gate BLOCKED.**
+  - `./infra/scripts/tests/run-tests.sh` → "All cases passed".
+  - `git grep "45 existing" frontend/` → 0 hits.
+  - `grep "widening the public one" docs/prd.md` → 0 hits.
+  - Frontend lint → exit 0 (existing `no-img-element` warnings only).
+  - `git grep -i csv infra/` → 1 hit, a sha512 substring in a `package-lock.json`.
+  - `AWS_PROFILE=IBD-DEV ./infra/scripts/validate.sh` (through a `sam.cmd` shim) → **BLOCKED**: "The config profile (IBD-DEV) could not be found". `~/.aws/config` holds only `default`, and the constitution forbids substituting another profile.
+  - Mechanical substitute: every changed template line is a `#` comment, and the template with comments stripped is identical to HEAD. **Re-run `validate.sh` once `IBD-DEV` is configured.**
+- **Review, attempt 1: FAIL** (Leader-authored A-3 sentence). Note 126 claimed "12 files in `db07b05` … corrected from 14": a check relabelled after the fact as having run on a commit that did not exist yet, with a count `git show --stat` disproves (14). Every other hunk conformed. The Reviewer's own repo-wide re-sweep for "CSV" found only import or source-dataset sites and dated removal notes. It also confirmed a single `DefaultCacheBehavior` and no `CacheBehaviors`.
+- **Review, attempt 2: PASS.** "The rework fixes Issue 1… Neither sentence makes a false claim (KZ-008), and both match the spec's other records (KZ-005)."
+- **Review rounds:** 6 during execution + 2 here = **8, against a budget of 7.** Reported to the user at this gate.
+- **Recurring finding:** a third over-broad or false correction (KZ-005/KZ-008), this time in the Leader's own ledger edit. Another data point for the Kaizen retrospective at archive.

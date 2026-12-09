@@ -27,7 +27,9 @@ PABRA asked to disable the download that gives any visitor a file of every actor
 | Dashboard CSV | The file built by `buildDashboardCsv` (`frontend/lib/dashboard/csv.ts`) and saved by `DownloadViewButton`: a KPI summary plus one row per actor in the current filter. |
 | List set | The fields `GET /api/v1/actors` returns. It is unchanged by this spec. |
 
-## 3. System Context & Scope (current behavior)
+## 3. System Context & Scope (pre-change baseline, 2026-12-09)
+
+*(Relabelled 2026-12-09 at validation, R-7: this section describes the code before this spec. The button and the "export the view" copy are gone.)*
 
 - `/dashboard` renders `DownloadViewButton` in its toolbar whenever the view has results (`frontend/components/dashboard/DashboardView.tsx`, the `{hasResults ? (` branch).
 - The intro line reads "Filter seed-system actors across Africa, read the breakdowns, and export the view." (`DashboardView.tsx`). Production shows the same copy: the user's screenshot of `https://pabra-registry.alliance.cgiar.org/dashboard/` (2026-12-09) has the button hidden only because *Matching actors = 0*.
@@ -50,6 +52,7 @@ PABRA asked to disable the download that gives any visitor a file of every actor
 - **Rationale / Source:** Proposal §10, Option B rejected. Dead code that serializes every actor is a one-line re-enable.
 - **Acceptance criteria:**
   - **Scenario 2.1:** GIVEN the built frontend WHEN the repository (archived specs and kaizen records excepted) is searched for `DownloadViewButton` and `buildDashboardCsv` THEN no source, test or live-document hit remains. AND IT MUST still build (`next build` green): no dangling import.
+    *(Note 2026-12-09, validation R-4: the exception list matches FR-3 3.1 and design.md §5. Besides archived specs and kaizen records, `docs/specs/quick/quick-log.md`, this spec's own folder and dated history notes in live documents may still name the symbols.)*
 - **PII/RBAC impact:** none beyond FR-1.
 
 ### FR-3: The baseline documents state the new truth
@@ -65,7 +68,7 @@ PABRA asked to disable the download that gives any visitor a file of every actor
 |---|---|---|
 | NFR-1 | Nothing else on the dashboard changes | Every existing `DashboardView`, `KpiBand`, `DashboardFilters`, `DashboardMapPanel`, `ShortlistTable`, `ActiveFilterChips` test stays green. Only the two deleted suites (`DownloadViewButton.test.tsx`, `csv.test.ts`) leave the run. |
 | NFR-2 | Frontend gates stay green | `cd frontend && npm test -- --silent`, `npm run lint`, `npm run build` all exit 0 |
-| NFR-3 | No backend runtime change | `git diff staging --stat -- backend/` shows only comment edits and one reworded `it()` title in `security-headers.config.spec.ts` (FR-3). `cd backend && npm test -- --silent` stays green. |
+| NFR-3 | No backend runtime change | `git diff staging --stat -- backend/` shows only comment edits and one reworded `it()` title in `security-headers.config.spec.ts` (FR-3). `cd backend && npm test -- --silent` stays green. *(Note 2026-12-09, validation R-6: the runtime check is scoped to `backend/src`, since `backend/CLAUDE.md` is a doc edit under FR-3. "Green" means no new failures vs the `staging` baseline, where `consent-evidence-immutability.spec.ts` already fails on Windows.)* |
 
 ## 6. Defect classes and their gates
 

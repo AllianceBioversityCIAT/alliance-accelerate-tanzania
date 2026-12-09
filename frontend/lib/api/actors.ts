@@ -8,7 +8,7 @@
  *
  *   - {@link PublicActorListItem} — the LIST set (`GET /api/v1/actors`,
  *     FR-9). `PublicActor` is kept as an ALIAS for it so the directory, map,
- *     and dashboard — the 45 existing consumers — compile unchanged
+ *     and dashboard — the existing consumers — compile unchanged
  *     AND structurally lose the ability to name a contact field.
  *   - {@link PublicActorDetail} — the PUBLISHED set (`GET
  *     /api/v1/actors/:id`, FR-1): the list set plus the contact block
@@ -75,7 +75,7 @@ export interface PublicActorListItem {
 
 /**
  * `PublicActor` is an ALIAS for the list set (DD-6) — load-bearing, not
- * laziness. The 45 existing consumers keep compiling against this name
+ * laziness. The existing consumers keep compiling against this name
  * unchanged, and because the alias resolves to the list shape, none of them
  * can name a contact-block field: `actor.phone` is a compile error anywhere
  * this alias is used.

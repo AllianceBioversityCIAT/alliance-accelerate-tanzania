@@ -128,7 +128,9 @@ No module was created, moved or reshaped, so no `## Constitution Impact` block i
 
 ## 10. Archive Readiness Recommendation
 
-**Not ready.** Fix R-1 (one infra comment, with a review and the infra script tests) and R-2 (ledger figure). Then apply or accept R-3 to R-9. After that, re-validate or record the fixes in `execution.md`, and run:
+~~**Not ready.** Fix R-1 (one infra comment, with a review and the infra script tests) and R-2 (ledger figure). Then apply or accept R-3 to R-9. After that, re-validate or record the fixes in `execution.md`, and run:~~
+
+**Update 2026-12-09: ready, with one open check.** R-1 and R-2 are fixed, R-3 to R-8 applied, R-9 accepted, and the Reviewer PASSed on attempt 2 (`execution.md` → *Validation Remediation*). Open: `./infra/scripts/validate.sh` is BLOCKED on this machine (no `IBD-DEV` profile). The template change is comment-only, so re-run it when the profile is available. R-10, A-4 and A-5 are follow-ups outside this spec. Next:
 
 ```text
 /akili-archive enhancement/remove-dashboard-download
