@@ -1,9 +1,8 @@
 name: Trigger Jenkins Job
 
+# Cutover (2026-12-09): pushes to main now run tanzania-main-cicd.yml (GitHub Actions CI + Jenkins CD job
+# tanzania-main-cd). This workflow only starts the legacy job tanzania-main by hand, for manual recovery.
 on:
-  push:
-    branches:
-      - "main" # This will trigger the workflow on any branch that receives a push
   workflow_dispatch: # This allows the workflow to be manually triggered if needed
 
 jobs:
