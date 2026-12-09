@@ -2,7 +2,7 @@
 
 - Target: `design.md` vs `requirements.md` + `proposal.md` @ commit `226f7ff` (immutable)
 - Judges: 2 blind, read-only, `akili-reviewer` on `sonnet` (author ran on `opus`, author ≠ auditor)
-- Round: 1 · Status: **awaiting user decision on round-1 correction**
+- Rounds: 1 fix + 1 scoped re-judgment · Status: **closed: APPROVED**
 
 ## Frozen findings ledger
 
@@ -26,4 +26,28 @@ Premise Ledger verdicts (both judges): P-1 ✅ · P-2 ✅ (xlsx row count not re
 
 ## Round 1
 
-Pending user decision.
+- User decision (2026-12-09): **Fix and Re-judge**.
+- Fix delta: commit `c5c16ce` (design.md §1, §4, §5 Groups A–C + "left as they are", DD-4, §9, §11, §12 P-2/P-3/P-5/P-6 corrected, P-8/P-9 added; requirements.md §3, FR-3 widened, NFR-3).
+- Scoped re-judgment (2 blind judges, `sonnet`, ledger + delta only):
+
+| ID | Judge A | Judge B |
+|---|---|---|
+| JD-1 | RESOLVED | RESOLVED |
+| JD-2 | RESOLVED | RESOLVED |
+| JD-3 | RESOLVED | RESOLVED |
+| JD-4 | RESOLVED (one count slip, N-1) | RESOLVED (one count slip, N-1) |
+| JD-5 | RESOLVED | RESOLVED |
+| JD-6 | RESOLVED | RESOLVED |
+
+New findings from the re-judgment. None is severe. They were applied as informational touch-ups after the re-judgment:
+
+| ID | Severity | Finding | Action |
+|---|---|---|---|
+| N-1 | WARNING (both judges) | P-5 counted `docs/trd/trd.md` as 9 hits; `grep -cE "CSV\|Download view\|export the view" docs/trd/trd.md` → **10** (the extra line is the "Workbook import … never CSV" bullet) | count → 10; the import bullet added to "left as they are" |
+| N-2 | SUGGESTION | Import-only hits not named in "left as they are": UX "Bulk seed … upload CSV", "CSV dropzone"; PRD §5 Scope "Data Import" dated note | added to the list |
+| N-3 | SUGGESTION | §4 omitted `pii-consent.policy.spec.ts` (Group C had it) | added |
+| N-4 | SUGGESTION | DD-4 "ADR rows are never edited" vs "append a note" | reworded: "decision text never rewritten; a dated note may be appended" (precedent: ADR-013's own "Amended 2026-09-15", verified) |
+
+The touch-ups change no decision, scope item or premise verdict, so no second fix round was needed.
+
+**JUDGMENT: APPROVED ✅**
