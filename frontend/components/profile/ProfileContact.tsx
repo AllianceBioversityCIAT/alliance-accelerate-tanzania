@@ -8,11 +8,11 @@
 // Two sections (design.md §8):
 //   Contact — contact person, position, phone, email, market location.
 //             These five are CONTACT_BLOCK_FIELDS: detail-only, never on the
-//             list endpoint, map, dashboard, or CSV (FR-9).
+//             list endpoint, map, or dashboard (FR-9).
 //   Profile — sex, other crops.
 //             These sit next to the Contact section in the UI but are NOT
-//             CONTACT_BLOCK_FIELDS members — they ship on the list set and
-//             the CSV too (A-1, requirements.md glossary). Do not
+//             CONTACT_BLOCK_FIELDS members — they ship on the list set (A-1,
+//             requirements.md glossary). Do not
 //             "harmonise" them into the Contact section's field set.
 //
 // Every row's label always renders; an absent value shows an em-dash (FR-6)

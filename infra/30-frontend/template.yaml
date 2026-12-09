@@ -164,8 +164,9 @@ Resources:
             IncludeSubdomains: true
             Preload: false
             Override: true
-          # nosniff. The platform serves CSV exports, so a sniffed download is
-          # the concrete case here, not a theoretical one.
+          # nosniff. General hardening: browsers must honour the declared
+          # Content-Type of every static response CloudFront serves instead of
+          # guessing one.
           ContentTypeOptions:
             Override: true
           # Clickjacking cover for the admin panel, which deletes and imports.

@@ -77,7 +77,7 @@ export type PiiField = (typeof PII_ALLOWLIST)[number];
  * contact-block field is also disclosed on detail, but not every disclosed
  * field is in the contact block. `sex` and `otherCrops` are the two members
  * here that are NOT in the contact block: both also ship on the list path
- * and in the CSV (FR-7/A-1). Do not infer membership from UI adjacency or
+ * (FR-7/A-1). Do not infer membership from UI adjacency or
  * schema column order — see {@link CONTACT_BLOCK_FIELDS}'s doc for why that
  * inference is specifically wrong for `sex` and `marketLocation`.
  *
@@ -102,8 +102,8 @@ export type PubliclyDisclosedField =
  * path for a `GRANTED` actor but MUST NEVER appear on the list path
  * (`GET /api/v1/actors`) under any filter, page, or page size — by key OR by
  * value (FR-9's `AND IT MUST be asserted by value`). This is the field set
- * the CSV, the map, and the dashboard therefore structurally cannot carry,
- * because all three are built from the list response (DD-3/DD-6).
+ * the map and the dashboard therefore structurally cannot carry,
+ * because both are built from the list response (DD-3/DD-6).
  *
  * Membership is fixed by `requirements.md`'s glossary and FR-1/FR-9, not by
  * inference:
@@ -113,7 +113,7 @@ export type PubliclyDisclosedField =
  * - `sex` is **NOT** a member, despite sitting next to these fields in the
  *   profile UI's "Contact" section and next to them in `schema.prisma`.
  *   Neither adjacency is membership (design.md §8) — `sex` ships on the list
- *   path and in the CSV export.
+ *   path.
  */
 export const CONTACT_BLOCK_FIELDS = [
   'contactPerson',
