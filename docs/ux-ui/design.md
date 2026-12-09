@@ -7,7 +7,7 @@
 
 1. **Public-first clarity.** The default experience is read-only and instantly legible to a non-technical donor, researcher, or partner. No login wall in front of public data.
 2. **Data integrity over decoration.** This is a registry; correctness, legibility of tabular and geospatial data, and honest empty/error states matter more than ornament.
-3. **Consent, not role, gates disclosure — and never speculatively.** A public visitor sees a consenting actor's full profile, contact details included, one actor at a time on that actor's page — never in the directory, map, or CSV, which structurally cannot carry contact data regardless of consent. A field the actor never supplied renders as an em-dash, not blank, not fabricated, and never a "restricted" affordance — there is nothing left on the profile to restrict.
+3. **Consent, not role, gates disclosure — and never speculatively.** A public visitor sees a consenting actor's full profile, contact details included, one actor at a time on that actor's page — never in the directory or map, which structurally cannot carry contact data regardless of consent. A field the actor never supplied renders as an em-dash, not blank, not fabricated, and never a "restricted" affordance — there is nothing left on the profile to restrict.
 4. **Map and list are equals.** Spatial and tabular views of the same dataset stay synchronized in language, filters, and terminology.
 5. **Accessible by default.** WCAG 2.1 AA: keyboard navigable, sufficient contrast, labeled controls, respects reduced motion.
 
@@ -24,12 +24,8 @@
                            404 for a non-consented or unknown id. Never NEVER_PUBLIC_FIELDS.
                            (The consent-link preview at /consent/ is a separate surface.)
 /map                      Seed Maps — interactive geospatial view + filters
-/dashboard                Discovery Dashboard — KPIs + filtered actor view, with a CSV
-                           download of the current view (public columns only: traderName,
-                           region, district, traderType, capacityTons, crops, sex,
-                           otherCrops — never the contact block: contactPerson, position,
-                           phone, email, marketLocation).
-                           NOT the admin export (cancelled, PRD §5): no role-aware scope, no filter builder.
+/dashboard                Discovery Dashboard — KPIs + filtered actor view; no download
+                           (removed 2026-12-09, PABRA comment 2a).
 /register                 Public self-registration form (Identity · Location · Crops & capacity ·
                            Contact · Data protection & consent) + in-flow OTP verification step
 /register/submitted       Receipt — reference code (?ref=), save-and-lookup instructions
@@ -94,15 +90,11 @@
 > "Compliant share" flow and §4's Export screen row, which documented the same unbuilt
 > screen. It is no longer pending: reviving it is new scope, and only then does it get re-entered in all three places.
 >
-> ⚠️ **CSV export is NOT absent from the codebase, and an earlier version of this note
-> said it was.** `frontend/lib/dashboard/csv.ts`'s `buildDashboardCsv`, surfaced by
-> `components/dashboard/DownloadViewButton.tsx` on `/dashboard`, is shipped and tested.
-> It is a **different artefact**: public audience, an explicit public-column allowlist
-> (`traderName`, `region`, `district`, `traderType`, `capacityTons`, `crops`, `sex`,
-> `otherCrops` — the last two are consent-disclosed, not "PII-free" in the old
-> allowlist's terms, but never the contact block: `contactPerson`, `position`, `phone`,
-> `email`, `marketLocation`), no role-aware scope and no filter builder — so it does not
-> replace the admin export and the removed rows must not be repointed at it. *(The false claim was written while
+> ⚠️ **History: a public CSV export did exist, and an earlier version of this note
+> said none did.** `frontend/lib/dashboard/csv.ts`'s `buildDashboardCsv`, surfaced by
+> `components/dashboard/DownloadViewButton.tsx` on `/dashboard`, shipped until it was
+> removed on 2026-12-09 (PABRA comment 2a); no CSV export of any kind exists now. It was
+> never the admin export, and the removed admin rows must not be repointed at anything. *(The false claim was written while
 > correcting other false claims, on the strength of a **case-sensitive** grep that could
 > not match `buildDashboardCsv`. A universal negative — "this exists nowhere" — needs a
 > stronger search than a positive one; caught by the A-92 review round.)*
@@ -134,7 +126,7 @@
 | Directory | Public | Search bar, filter chips, paginated table/cards of actors (public fields only). |
 | Actor Profile | Public / Staff / Admin | Identity, location, crop(s), capacity, main type plus any additional types; for a consenting actor, the full record including a Contact section (`ProfileContact`) renders unconditionally — no "restricted" affordance remains. |
 | Seed Map | Public | Full-bleed Leaflet map, filter panel, marker popups, result count. |
-| Discovery Dashboard | Public | KPI tiles, filtered actor view, and a **Download view** button emitting a CSV of the current filter that never carries an actor's contact block (`lib/dashboard/csv.ts`) — structural, since it is built from the same list projection as the directory and map. Public audience — distinct from the role-aware admin export, which is cancelled (PRD §5 Out of Scope). |
+| Discovery Dashboard | Public | KPI tiles and filtered actor view. Public audience; no download. |
 | Registration Form | Public | Sectioned form (Identity · Location · Crops & capacity · Contact · Data protection & consent), in-flow versioned consent disclosure, OTP verification step. Server-validated to the same DTO rules as the admin create form. |
 | Registration Receipt | Public | The reference code as selectable text (never an image), a copy action, a save-this instruction, a link to status lookup — nothing else, since the submit response carries only the reference. |
 | Registration Status | Public | Lookup by reference + email; renders status and the reviewer's note only. Byte-identical result for an unknown reference, a mismatched email, or a lockout. |

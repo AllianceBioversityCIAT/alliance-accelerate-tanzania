@@ -57,7 +57,7 @@ T-2..T-4 do not depend on T-1: they edit docs and comments only, and each one's 
     - Grep (3) returns 0.
     - `execution.md` quotes the reds and the layout gap.
 
-- [ ] **T-2 Sweep the product and design baselines (Group A)**  (deps: none) · Size: S
+- [x] **T-2 Sweep the product and design baselines (Group A)**  (deps: none) · Size: S
   - **Scope:** apply design.md §5 **Group A** exactly:
     - `docs/prd.md`: the §3 metric, the §5 sentence → dated reversal, US-1, US-7, and AC-6 → "Withdrawn 2026-12-09 (PABRA comment 2a)" with the old text struck through.
     - `docs/ux-ui/design.md`: principle 3; the route-map `/dashboard` entry **with** its "NOT the admin export…" continuation line; the ⚠️ "CSV export is NOT absent" note rewritten as history, keeping its universal-negative lesson; the Discovery Dashboard screen row.
