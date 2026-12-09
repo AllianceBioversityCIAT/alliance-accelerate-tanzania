@@ -70,7 +70,7 @@ describe('CONTACT_BLOCK_FIELDS', () => {
     // are equal. Prove the strictness the test's name promises: the sets
     // are different sizes, and name a witness — `sex` — that is disclosed
     // on detail but deliberately excluded from the contact block (it also
-    // ships on the list path and in the CSV, per CONTACT_BLOCK_FIELDS's doc).
+    // ships on the list path, per CONTACT_BLOCK_FIELDS's doc).
     expect(CONTACT_BLOCK_FIELDS.length).toBeLessThan(
       PUBLICLY_DISCLOSED_FIELDS.length,
     );

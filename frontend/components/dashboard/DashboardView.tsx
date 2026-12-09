@@ -10,7 +10,7 @@
  *   • Owns filter state (ActorsQuery), initialised from URL via decodeFilters.
  *   • Pushes URL on every filter change (FR-2 shareable/restorable view).
  *   • Fetches actors via useDashboardActors; aggregates via aggregate().
- *   • Composes the dashboard shell: sticky toolbar (title + export), a filter
+ *   • Composes the dashboard shell: sticky toolbar (title), a filter
  *     bar with active-filter chips, and sectioned panels (Overview · Breakdowns
  *     · Map & shortlist).
  *   • Handles loading, error, and empty states without crashing (NFR-6).
@@ -34,7 +34,6 @@ import ActiveFilterChips from '@/components/dashboard/ActiveFilterChips';
 import KpiBand from '@/components/dashboard/KpiBand';
 import DashboardMapPanel from '@/components/dashboard/DashboardMapPanel';
 import ShortlistTable from '@/components/dashboard/ShortlistTable';
-import DownloadViewButton from '@/components/dashboard/DownloadViewButton';
 import Skeleton from '@/components/ui/Skeleton';
 import { IconAdjustments, IconMap, IconList } from '@/components/dashboard/icons';
 
@@ -122,28 +121,21 @@ export default function DashboardView() {
     );
   }
 
-  const hasResults = !loading && actors.length > 0;
-
   // ── Main layout ───────────────────────────────────────────────────────────
   return (
     <div className="min-h-[calc(100vh-3.5rem)] bg-surface-alt">
-      {/* ── Toolbar: title + export ────────────────────────────────────────
+      {/* ── Toolbar: title ────────────────────────────────────────
           Sticky only on ≥ sm so it doesn't eat scarce mobile screen height;
-          on mobile it scrolls away and the export goes full-width below the title. */}
+          on mobile it scrolls away. */}
       <div className="border-b border-border bg-surface sm:sticky sm:top-14 sm:z-30">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-6 lg:px-8">
           <div>
             <h1 className="text-xl font-extrabold text-fg sm:text-2xl">Seed Discovery Dashboard</h1>
             {/* Intro hidden on mobile to keep the toolbar compact */}
             <p className="hidden text-sm text-muted sm:block">
-              Filter seed-system actors across Africa, read the breakdowns, and export the view.
+              Filter seed-system actors across Africa and read the breakdowns.
             </p>
           </div>
-          {hasResults ? (
-            <div className="w-full sm:w-auto [&>button]:w-full [&>button]:justify-center sm:[&>button]:w-auto">
-              <DownloadViewButton actors={actors} kpis={agg.kpis} />
-            </div>
-          ) : null}
         </div>
       </div>
 

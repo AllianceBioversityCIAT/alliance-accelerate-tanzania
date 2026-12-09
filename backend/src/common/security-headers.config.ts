@@ -40,8 +40,8 @@ export const HSTS_MAX_AGE_SECONDS = 31_536_000;
  */
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = Object.freeze({
   // Stops a browser from re-interpreting a response as a type other than the
-  // one declared. Load-bearing here because the platform serves CSV exports:
-  // a sniffed download is the concrete case, not a theoretical one.
+  // one declared. General hardening: every route here returns JSON, and this
+  // keeps a browser from treating any of it as something else.
   'X-Content-Type-Options': 'nosniff',
   // CloudFront already redirects HTTP → HTTPS, which leaves the FIRST request
   // of a session travelling in the clear. HSTS is what closes that window.

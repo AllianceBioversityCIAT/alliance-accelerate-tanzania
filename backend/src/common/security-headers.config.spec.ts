@@ -38,7 +38,7 @@ describe('securityHeadersMiddleware', () => {
     expect(next).toHaveBeenCalledTimes(1);
   });
 
-  it('declares nosniff, which the CSV export paths depend on', () => {
+  it('declares nosniff, which stops MIME-sniffing of API responses', () => {
     expect(SECURITY_HEADERS['X-Content-Type-Options']).toBe('nosniff');
   });
 
