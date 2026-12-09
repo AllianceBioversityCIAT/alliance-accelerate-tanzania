@@ -5,15 +5,22 @@
 # Inputs (environment): WEB_CONFIG_FILE.
 set -euo pipefail
 : "${WEB_CONFIG_FILE:?}"
-value() { jq -er --arg k "$1" '.[$k]' "$WEB_CONFIG_FILE"; }
+value() { jq -er --arg k "$1" '.[$k] | select(. != "")' "$WEB_CONFIG_FILE"; }
+
+# Read every value BEFORE `cd frontend` (WEB_CONFIG_FILE may be relative to the repository root). Plain assignments,
+# so a missing file or value stops the script (set -e); a value inside an env prefix would not.
+api_base_url="$(value apiBaseUrl)"
+user_pool_id="$(value userPoolId)"
+client_id="$(value clientId)"
+ga_id="$(value gaId)"
 
 (
   cd frontend
   rm -rf out
-  NEXT_PUBLIC_API_BASE_URL="$(value apiBaseUrl)" \
-  NEXT_PUBLIC_COGNITO_USER_POOL_ID="$(value userPoolId)" \
-  NEXT_PUBLIC_COGNITO_CLIENT_ID="$(value clientId)" \
-  NEXT_PUBLIC_GA_MEASUREMENT_ID="$(value gaId)" \
+  NEXT_PUBLIC_API_BASE_URL="$api_base_url" \
+  NEXT_PUBLIC_COGNITO_USER_POOL_ID="$user_pool_id" \
+  NEXT_PUBLIC_COGNITO_CLIENT_ID="$client_id" \
+  NEXT_PUBLIC_GA_MEASUREMENT_ID="$ga_id" \
     npm run build
 )
 [ -f frontend/out/index.html ] || { echo "::error::the build did not produce frontend/out/index.html (static export expected)"; exit 1; }
