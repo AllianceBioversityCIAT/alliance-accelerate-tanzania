@@ -31,7 +31,7 @@ PABRA asked to disable the download that gives any visitor a file of every actor
 
 - `/dashboard` renders `DownloadViewButton` in its toolbar whenever the view has results (`frontend/components/dashboard/DashboardView.tsx`, the `{hasResults ? (` branch).
 - The intro line reads "Filter seed-system actors across Africa, read the breakdowns, and export the view." (`DashboardView.tsx`). Production shows the same copy: the user's screenshot of `https://pabra-registry.alliance.cgiar.org/dashboard/` (2026-12-09) has the button hidden only because *Matching actors = 0*.
-- Neither the directory (`/directory`) nor the map (`/map`) renders a download control. Evidence: a whole-tree grep for `DownloadViewButton|buildDashboardCsv|createObjectURL|Blob\(` over `frontend/app`, `frontend/components` and `frontend/lib` finds only the dashboard files and `RegistrationDetailPanel`/`ProfileContact`. Those two match the wider `export|download` pattern in comments only.
+- Neither the directory (`/directory`) nor the map (`/map`) renders a download control. Evidence: a whole-tree grep for `DownloadViewButton|buildDashboardCsv|createObjectURL|Blob\(` over `frontend/app`, `frontend/components` and `frontend/lib` finds only the dashboard-download files. The wider `csv|…` pattern also hits `lib/api/actors.ts`, `RegistrationDetailPanel.tsx` and `ProfileContact.tsx` (comments only) and two import tests using an `actors.csv` filename (design.md P-2, P-9).
 - The backend has no export route (`docs/trd/trd.md` §2, the `ExportModule` row: "Does not exist").
 
 ## 4. Functional Requirements
@@ -53,11 +53,11 @@ PABRA asked to disable the download that gives any visitor a file of every actor
 - **PII/RBAC impact:** none beyond FR-1.
 
 ### FR-3: The baseline documents state the new truth
-- **Description:** `docs/prd.md`, `docs/ux-ui/design.md`, `docs/trd/trd.md`, and every code comment that names "the CSV" as a live public surface MUST stop describing a public CSV or dashboard download as existing. The PRD MUST record the reversal with its date and source (PABRA comment 2a).
+- **Description:** Every live document and code comment that names a public CSV or dashboard download as existing MUST stop doing so. That covers the baselines `docs/prd.md`, `docs/ux-ui/design.md` and `docs/trd/trd.md`; the guides `README.md`, root `CLAUDE.md` and `backend/CLAUDE.md` (and their `AGENTS.md` mirrors, if they carry the clause); the persona `.agents/leader.md`; and source comments and test titles. The PRD MUST record the reversal with its date and source (PABRA comment 2a). Accepted ADR rows are not rewritten: a dated note is appended. *(Widened after design judgment round 1, JD-2/JD-5: the proposal had scoped the guides, and the first draft of this FR dropped them.)*
 - **Acceptance criteria:**
-  - **Scenario 3.1:** GIVEN the change is applied WHEN the baseline documents are searched for `Download view`, `DownloadViewButton`, `buildDashboardCsv`, `lib/dashboard/csv`, and for `CSV` used as a public surface THEN every remaining hit is either historical and marked as such (a dated correction note), or about **import** (the `.xlsx` workbook import, or the source dataset's original "CSV header" column). BUT it must NOT rewrite archived specs (`docs/specs/archive/**`) or kaizen records: those are frozen.
+  - **Scenario 3.1:** GIVEN the change is applied WHEN the documents named in the Description (and, as a net, every `*.md` outside `docs/specs/` and `node_modules`) are searched for `Download view`, `DownloadViewButton`, `buildDashboardCsv`, `lib/dashboard/csv`, and for `CSV` used as a public surface THEN every remaining hit is either historical and marked as such (a dated correction note), or about **import** (the `.xlsx` workbook import, or the source dataset's original "CSV header" column). BUT it must NOT rewrite archived specs (`docs/specs/archive/**`) or kaizen records: those are frozen.
   - **Scenario 3.2:** AC-6 is marked withdrawn, with date and reason, not silently deleted. The §3 metric, US-1 and US-7 no longer list "CSV" or "export" among live surfaces.
-- **PII/RBAC impact:** none (documentation). These files train every future agent: a Reviewer is mandatory (root `CLAUDE.md`, *Reviewer dispatch is decided by blast radius*).
+- **PII/RBAC impact:** none (documentation). Every edit site is enumerated in design.md §5 Groups A–C. These files train every future agent: a Reviewer is mandatory (root `CLAUDE.md`, *Reviewer dispatch is decided by blast radius*).
 
 ## 5. Non-Functional Requirements
 
@@ -65,7 +65,7 @@ PABRA asked to disable the download that gives any visitor a file of every actor
 |---|---|---|
 | NFR-1 | Nothing else on the dashboard changes | Every existing `DashboardView`, `KpiBand`, `DashboardFilters`, `DashboardMapPanel`, `ShortlistTable`, `ActiveFilterChips` test stays green. Only the two deleted suites (`DownloadViewButton.test.tsx`, `csv.test.ts`) leave the run. |
 | NFR-2 | Frontend gates stay green | `cd frontend && npm test -- --silent`, `npm run lint`, `npm run build` all exit 0 |
-| NFR-3 | No backend runtime change | `git diff staging --stat -- backend/` shows comment-only edits (FR-3). `cd backend && npm test -- --silent` stays green if a spec name is reworded. |
+| NFR-3 | No backend runtime change | `git diff staging --stat -- backend/` shows only comment edits and one reworded `it()` title in `security-headers.config.spec.ts` (FR-3). `cd backend && npm test -- --silent` stays green. |
 
 ## 6. Defect classes and their gates
 
