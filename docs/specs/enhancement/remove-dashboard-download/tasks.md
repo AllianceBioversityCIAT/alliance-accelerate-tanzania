@@ -99,7 +99,7 @@ T-2..T-4 do not depend on T-1: they edit docs and comments only, and each one's 
   - **Skills:** `software-architect`, `cognitive-doc-design`
   - **Done when:** every remaining hit is classified in `execution.md`; the ADR prefix check holds; the Reviewer PASSes.
 
-- [ ] **T-4 Sweep guides, persona and code comments (Group C)**  (deps: none) · Size: S
+- [x] **T-4 Sweep guides, persona and code comments (Group C)**  (deps: none) · Size: S
   - **Scope:** apply design.md §5 **Group C**:
     - `README.md` feature bullet → "**Import** — …" and the PII bullet "/CSV".
     - Root `CLAUDE.md` PII constraint ", the CSV export". Confirm at edit time that `AGENTS.md` still lacks the clause (P-8); if a mirror has gained it, edit the mirror too (lockstep).

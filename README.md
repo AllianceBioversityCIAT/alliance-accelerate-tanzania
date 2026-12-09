@@ -49,7 +49,7 @@ The platform transforms fragmented, static CSV/Excel datasets into a **living, c
 - **Geospatial Visualization** — interactive Leaflet map of actor locations with crop, trader-type, country, and region filters.
 - **Actor Profiles** — standardized profile pages backed by a canonical relational schema.
 - **Data Management & Admin** — protected admin UI for CRUD operations with role-based access control.
-- **Import / Export** — `.xlsx` bulk import (template v6, with a Country column); public dashboard CSV download of the current view, without contact data.
+- **Import** — `.xlsx` bulk import (template v6, with a Country column).
 
 ## Tech Stack
 
@@ -142,7 +142,7 @@ See [`infra/README.md`](infra/README.md) for the full deploy → operate → tea
 ## Key Constraints
 
 1. **AWS Profile:** every AWS CLI command uses `--profile IBD-DEV`.
-2. **PII Protection:** consent (`consentStatus = GRANTED`), not role, gates disclosure — a consenting actor's `phone`/`email` are public only on their individual profile (`GET /api/v1/actors/:id`), never on the directory/map/CSV list path; enforcement is server-side.
+2. **PII Protection:** consent (`consentStatus = GRANTED`), not role, gates disclosure — a consenting actor's `phone`/`email` are public only on their individual profile (`GET /api/v1/actors/:id`), never on the directory/map list path; enforcement is server-side.
 3. **Static Export:** no Next.js SSR / route handlers — server logic stays in NestJS.
 4. **Design Tokens:** use tokens from `docs/ux-ui/design.md` §7; no hardcoded colors or geometry.
 

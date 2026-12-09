@@ -112,3 +112,62 @@
 - **Requirements covered:** FR-3 3.1 (for `docs/trd/trd.md`), FR-3 "Accepted ADR rows are not rewritten: a dated note is appended"; the PRD §5 follow-up (Group A addendum).
 - **Running totals vs budget:** tasks 3 of 4 · review rounds 4 of 7 · doc lines this task: trd +7/−7, prd +1/−1. No breach.
 - **Final verification:** green.
+
+## HITL visual check — T-1 layout gap (requirements §6)
+
+- **2026-12-09, desktop (~1720 px wide), done by the user.** Local stack: frontend `npm run dev` on `:3000`, served by a disposable mock of `GET /api/v1/actors` on `:3001` (42 fake actors; script in the session scratchpad, outside the repo; Docker was off and there was no DB or `.env`, so the user chose the mock route). The user's screenshot of `http://localhost:3000/dashboard/` shows the toolbar holding only the `h1` "Seed Discovery Dashboard" and the intro "Filter seed-system actors across Africa and read the breakdowns.". No download control, no empty right-hand slot, and filters, KPIs and breakdowns render as before.
+- **2026-12-09, mobile (400 × 861 px, DevTools responsive), done by the user.** The toolbar shows only the `h1`, with no empty full-width slot under it where the button used to sit. The intro line is hidden below `sm`, which is pre-existing `hidden sm:block` behaviour, unchanged. The filters card follows directly.
+- **2026-12-09, tablet (~880 px viewport, `sm+` layout), done by the user.** The toolbar row holds the `h1` plus the intro line, with no empty right-hand slot, and the filters and KPI grid render as before.
+- **Gap closed:** the toolbar layout looks correct at all three widths. This is a human visual check; no automated gate covers it.
+
+### T-4 Sweep guides, persona and code comments (Group C) — PASS (attempt 2 of 3)
+
+- **Date:** 2026-12-09
+- **Concurrency check:** `git log --all` on the 14 Group C paths → newest commits all contained in `staging` / `main`. Local dev servers were stopped before dispatch (port 3000 freed; leftover `next start-server.js` PID stopped).
+- **Skills:** `cognitive-doc-design` (task default).
+
+#### Attempt 1 — FAIL
+- **Effort:** medium
+- **Files changed:** `README.md`, `CLAUDE.md`, `backend/CLAUDE.md`, `.agents/leader.md`, `frontend/lib/api/actors.ts`, `frontend/components/admin/RegistrationDetailPanel.tsx`, `frontend/components/profile/ProfileContact.tsx`, `backend/src/common/{pii-consent.policy.ts,pii-consent.policy.spec.ts,role-aware.serializer.ts,security-headers.config.ts,security-headers.config.spec.ts}` (12 files, +29/−22 including the ledger). P-8 re-checked: `AGENTS.md` (only the Skill Map "CSV import") and `backend/AGENTS.md` (none) need no mirror edit.
+- **Implementer verification:** Verify 1 → 3 hits, all on the left list (README:46, CLAUDE.md:171, AGENTS.md:141); Verify 2 → 0; Verify 3 → empty. Falsifier `'nosniff'`→`'sniff'`: the line showed in Verify 3 and `security-headers.config.spec.ts` went red (1 failed, 4 passed), then reverted. `git show HEAD:.agents/leader.md | grep -c "CSV export"` → 1. Needed `npm ci` + `npx prisma generate` in backend first; the run before Prisma generate (65 TS-error suites) was discarded. One frontend run had 2 `ContactForm.test.tsx` failures while `npm ci` ran in parallel; they passed alone and in the full re-run.
+- **Evidence re-run (Leader-inline): VERIFIED.**
+  - Verify 1: same 3 hits. Verify 2: 0. Verify 3: empty. `git log staging..HEAD -- backend` → 0 commits.
+  - Backend `npm test -- --silent` → 110 suites (1 failed / 109 passed), tests 1 failed / 1927 passed. The failure is `test/consent-evidence-immutability.spec.ts` › "the owners live in exactly the expected files" (Windows `\` vs `/` path separator).
+  - **Baseline:** with the T-4 backend diff stashed (`git stash push -- backend/src`, 0 diff lines left), `npx jest test/consent-evidence-immutability` → `Tests: 1 failed, 14 passed`, identical failure. The branch has 0 backend commits vs staging, so this baseline equals staging: **pre-existing on staging (Windows only), not caused by this spec.** (KZ-auth--forgot-password-delivery-1 checked: stash is valid here only because the branch carries no backend commits.)
+  - Backend eslint `--quiet` clean. Frontend 137 suites / 2096 passed; frontend lint 0 errors.
+- **Reviewer verdict: FAIL** (verbatim issue):
+  1. **Discovered Issue:** The reworded comment in `backend/src/common/security-headers.config.ts` (lines 43-44), "General hardening for API responses and any served files: a sniffed response is the concrete case, not a theoretical one.", makes two claims the code does not support. (a) "any served files" is false. This middleware only sets headers on the NestJS/Express responses. The API serves no files. The one file-download path in the backend (consent documents) hands out an S3 presigned URL (`consent-requests/s3-document-storage.ts:72-80`, `presignDownload` → `getSignedUrl` with `ResponseContentDisposition`), so the bytes come from S3 and this header never touches them. The static frontend files come from CloudFront, which the same file's header block says carries the document-level headers. That header block (lines 14-21) also says "This API returns JSON on every route… a document type this service never serves", so the new comment contradicts its own file. (b) "the concrete case, not a theoretical one" is left over from the old wording. It was written for the CSV download, and DD-3 itself says that reason was already wrong: the CSV was a client-side `Blob`, never served by the API. Pointing the same phrase at JSON responses claims a concrete threat that nothing in the code shows. **Violated Rule:** `design.md` DD-3 ("reword only its justification" around the general reason) and KZ-008 (every new factual sentence must be true against the code). **Remediation Suggestion:** Reword the comment to describe only what the middleware does, with no claim about files and no "concrete case" sentence. For example: "Stops a browser from re-interpreting a response as a type other than the one declared. General hardening: every route here returns JSON, and this keeps a browser from treating any of it as something else." The header value and the spec assertion must stay as they are.
+- **Reviewer checked clean:** the `it()` title; mirrors (P-8 confirmed by reading); grammar and meaning of every other edit; README; no PII serialization change.
+- **ADVISORY (attempt 1, recorded only, not dispatched):** (1) `frontend/lib/api/actors.ts:8-10` "the 45 existing consumers" may be stale since T-1 removed the CSV builder (unverified count). (2) `pii-consent.policy.ts:83` has a short orphaned line after the edit (cosmetic).
+- **spawns:** Implementer 19 calls, 84,969 tokens, ended complete; Reviewer ended fail.
+
+#### Attempt 2 — PASS
+- **Effort:** high (bumped after the FAIL). Rework brief: fix only the FAIL comment; no advisories dispatched.
+- **Files changed (attempt 2 delta):** `backend/src/common/security-headers.config.ts`, one comment line: "General hardening for API responses and any served files: a sniffed response is the concrete case, not a theoretical one." → "General hardening: every route here returns JSON, and this keeps a browser from treating any of it as something else." The header value `'nosniff'` and the spec assertion are unchanged.
+- **Implementer verification:** `served files|concrete case` → 0; Verify 2 → 0; Verify 3 → empty; `npx jest src/common/security-headers` 5/5; eslint clean.
+- **Evidence re-run (Leader-inline): VERIFIED.** `served files|concrete case` → 0; Verify 2 → 0; Verify 3 → empty; `cd backend && npx jest src/common --silent` → 269 passed; backend eslint `{src,test}` clean. Attempt-1 measurements still stand, since nothing else changed: frontend 2096/2096; backend 1927/1928, where the single failure is the pre-existing Windows path-separator failure in `consent-evidence-immutability.spec.ts`, reproduced on the stashed baseline.
+- **Reviewer verdict: PASS.** "The attempt-1 FAIL is fixed. The new `nosniff` comment is true against the code and agrees with the file's own header. Every other Group C edit is correct, the left-list entries are untouched, and the mirror files need no edits." The Reviewer independently searched `backend/src` for non-JSON response paths (`text/csv`, `@Header(`, `StreamableFile`, `res.type(`, redirects) and found none.
+- **ADVISORY (recorded only):** (1) Short reflowed comment lines in `pii-consent.policy.ts` and `ProfileContact.tsx` (cosmetic). (2) "every route here returns JSON" is slightly broad for a 204 or an empty body, but it matches the file header's existing claim, so it is not a finding. Also carried from attempt 1: the `actors.ts` "45 existing consumers" count may be stale.
+- **runtime events:** none
+- **spawns:** Implementer (attempt 2) 6 calls, 66,840 tokens, ended complete; Reviewer (attempt 2) ended complete.
+- **Requirements covered:** FR-3 3.1 (guides, persona, code comments), NFR-3, NFR-2 (re-run).
+- **Issues encountered:** `backend/node_modules` was missing; the Implementer ran `npm ci` and `npx prisma generate`. A pre-existing Windows-only backend failure was confirmed as such (see attempt 1).
+- **Running totals vs budget:** tasks 4 of 4 · review rounds 7 of 7 (T-1: 1, T-2: 2, T-3: 1, T-4: 2; within budget) · code LOC +52/−1143 (T-1 overrun accepted by the user) · comment and doc lines T-4 +29/−22.
+- **Final verification:** green, apart from the pre-existing Windows-only backend failure, which is not attributable to this spec.
+
+## Summary
+
+All four tasks are complete (2026-12-09).
+
+| Task | Result | Attempts | Commit |
+|---|---|---|---|
+| T-1 Remove the dashboard download and its code | PASS | 1 | `7f2d39e` |
+| T-2 PRD + UX baseline sweep | PASS | 2 (FAIL: over-broad "no download of any kind" claims) | `c6ed14a` |
+| T-3 TRD sweep + PRD §5 follow-up | PASS | 1 | `60dc74e` |
+| T-4 Guides, persona and code comments | PASS | 2 (FAIL: "any served files" in a header comment) | (this commit) |
+
+- **Requirements:** FR-1, FR-2, FR-3 (3.1, 3.2, the ADR clause) and NFR-1..NFR-3 are all covered. The layout gap was closed by the user's visual check at desktop, mobile and tablet.
+- **Budget:** 4/4 tasks, 7/7 review rounds. LOC deletion overrun (−1143 vs ≈ −650) accepted by the user at the T-1 gate.
+- **Execute-time spec edits:** the design.md §5 Group A addendum and the T-3 scope addition (the PRD §5 follow-up), approved by the user.
+- **Recurring finding:** both FAILs were new over-broad universal negatives (KZ-008), each written while removing a false claim. Candidate for the Kaizen retrospective at archive.
+- **Outside this spec:** (1) `consent-evidence-immutability.spec.ts` fails on Windows on `staging` (path separator); (2) persona drift (`akili doctor --agents`), to fix separately; (3) frontend deploy after merge (design.md §7); (4) Jira ticket, pending the user's choice of epic.

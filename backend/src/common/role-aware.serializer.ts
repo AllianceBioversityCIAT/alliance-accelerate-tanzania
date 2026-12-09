@@ -25,7 +25,7 @@ import { AdditionalTypeLink, mapAdditionalTypes } from './additional-types';
 
 /**
  * T-7/design.md §6 — the LIST set: what `GET /api/v1/actors` returns, and
- * therefore all the map, dashboard, and CSV can ever carry (FR-9). `sex` and
+ * therefore all the map and dashboard can ever carry (FR-9). `sex` and
  * `otherCrops` are members here, not in the contact block — see
  * `PUBLICLY_DISCLOSED_FIELDS`' doc in `pii-consent.policy.ts` for why that is
  * not inferable from UI or schema adjacency.
@@ -111,8 +111,8 @@ export interface SerializableCropLink {
 
 /**
  * Project a raw Actor onto the LIST set (design.md §6, FR-9) — the shape
- * `GET /api/v1/actors` returns, and therefore the only shape the map,
- * dashboard, and CSV can ever be built from.
+ * `GET /api/v1/actors` returns, and therefore the only shape the map and
+ * dashboard can ever be built from.
  *
  * Built by explicit field PICK — no member of the contact block, and no
  * never-public field, can appear because they are simply never written into
