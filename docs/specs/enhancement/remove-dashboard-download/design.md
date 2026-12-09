@@ -1,7 +1,7 @@
 # Design — Remove the public dashboard download (PABRA comment 2a)
 
 - Spec path: docs/specs/enhancement/remove-dashboard-download/
-- Status: Draft
+- Status: Approved (2026-12-09)
 - Traces requirements: FR-1..FR-3, NFR-1..NFR-3 from this spec's requirements.md
 - Depth: Lite · Stack skills (Skill Map, root `CLAUDE.md`): `frontend/**` → `vercel-react-best-practices`, `react-doctor`; `docs/prd.md` → `product-manager-toolkit`; `docs/trd/trd.md` → `software-architect`. `stack-detection.md` is absent, so skills were picked from the Skill Map. No UI direction work: this is a removal, so `impeccable-bridge` is not loaded.
 

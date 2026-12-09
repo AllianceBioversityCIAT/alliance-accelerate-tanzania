@@ -1,7 +1,7 @@
 # Tasks — Remove the public dashboard download (PABRA comment 2a)
 
 - Spec path: docs/specs/enhancement/remove-dashboard-download/
-- Status: Draft
+- Status: Approved (2026-12-09)
 - Traces: requirements.md FR-1..FR-3, NFR-1..NFR-3 · design.md (judgment APPROVED, `judgment.md`)
 - Budget (design.md §11): 4 tasks · ≈ −650/+40 code and test lines + ≈ 30 doc sites · 7 review rounds. The Leader escalates if it is exceeded.
 - Branch: `enhancement/remove-dashboard-download` (from `staging`). Commits use the user's gitmoji + semantic form with the AKILI tag at the end: `<emoji> <type>(<scope>): <Subject>. [SPEC:enhancement/remove-dashboard-download]`. Author email `gbcristian35@gmail.com` (repo-local config).

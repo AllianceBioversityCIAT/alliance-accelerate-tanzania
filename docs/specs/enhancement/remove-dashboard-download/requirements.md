@@ -1,7 +1,7 @@
 # Requirements — Remove the public dashboard download (PABRA comment 2a)
 
 - Spec path: docs/specs/enhancement/remove-dashboard-download/
-- Status: Draft
+- Status: Approved (2026-12-09)
 - Author / Date: Cristian Gamboa (with Claude) / 2026-12-09
 - Related: docs/prd.md §3 (metric "Bound bulk contact exposure"), §5 Out of Scope, US-1, US-7, AC-6 · docs/ux-ui/design.md (route map `/dashboard`, the "CSV export is NOT absent" note, the Discovery Dashboard screen row) · docs/trd/trd.md §4 (the "CSV export:" bullet)
 
