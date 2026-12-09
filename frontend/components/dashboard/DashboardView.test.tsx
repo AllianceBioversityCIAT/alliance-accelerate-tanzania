@@ -334,6 +334,54 @@ describe('DashboardView', () => {
     });
   });
 
+  // ── No download / export (enhancement/remove-dashboard-download, FR-1/FR-2) ─
+
+  describe('no download or export control', () => {
+    it('renders no download or export control when it has results', () => {
+      mockHookResult = {
+        actors: makeActors(3),
+        total: 3,
+        truncated: false,
+        loading: false,
+        error: false,
+      };
+      renderView();
+
+      expect(
+        screen.getByRole('heading', { level: 1, name: /seed discovery dashboard/i }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /download|export/i })).toBeNull();
+      expect(screen.queryByRole('link', { name: /download|export/i })).toBeNull();
+    });
+
+    it('does not promise an export in the intro copy', () => {
+      mockHookResult = {
+        actors: makeActors(3),
+        total: 3,
+        truncated: false,
+        loading: false,
+        error: false,
+      };
+      renderView();
+
+      // Intro <p> is `hidden sm:block` — query by text, never by role.
+      expect(screen.queryByText(/export the view/i)).toBeNull();
+    });
+
+    it('renders no download or export control in the empty state', () => {
+      mockHookResult = {
+        actors: [],
+        total: 0,
+        truncated: false,
+        loading: false,
+        error: false,
+      };
+      renderView();
+
+      expect(screen.queryByRole('button', { name: /download|export/i })).toBeNull();
+    });
+  });
+
   // ── Filter onChange — router.replace is called with encoded params ─────────
 
   describe('filter change behaviour', () => {

@@ -20,7 +20,7 @@ T-2..T-4 do not depend on T-1: they edit docs and comments only, and each one's 
 
 ## Tasks
 
-- [ ] **T-1 Remove the download from the dashboard and delete its code**  (deps: none) · Size: S
+- [x] **T-1 Remove the download from the dashboard and delete its code**  (deps: none) · Size: S
   - **Scope:**
     - `DashboardView.tsx`: drop the `DownloadViewButton` import and the toolbar's `{hasResults ? (<div …[&>button]…><DownloadViewButton …/></div>) : null}` slot. Delete `hasResults`. Intro copy → "Filter seed-system actors across Africa and read the breakdowns." Reword the three comments (file header "sticky toolbar (title + export)", toolbar comment "Toolbar: title + export", "the export goes full-width below the title").
     - Delete `components/dashboard/DownloadViewButton.tsx`, `DownloadViewButton.test.tsx`, `lib/dashboard/csv.ts` and `csv.test.ts`.
