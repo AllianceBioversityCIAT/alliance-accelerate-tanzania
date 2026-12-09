@@ -76,12 +76,13 @@ T-2..T-4 do not depend on T-1: they edit docs and comments only, and each one's 
   - **Skills:** `product-manager-toolkit`, `cognitive-doc-design`
   - **Done when:** both greps match the expectation; AC-6 is withdrawn, not deleted; the Reviewer PASSes.
 
-- [ ] **T-3 Sweep the technical baseline (Group B)**  (deps: none) · Size: S
+- [x] **T-3 Sweep the technical baseline (Group B)**  (deps: none) · Size: S
   - **Scope:** apply design.md §5 **Group B** to `docs/trd/trd.md`:
     - the `ExportModule` row sentence; the `GET /api/v1/actors` row "map/dashboard/CSV inherit" → "map/dashboard inherit"; the §4 removed-rows note "and stays…" → dated removal; the "CSV export:" bullet; the disclosure-set bullet "map/dashboard/CSV"; the "No list, map, dashboard or CSV path" sentence.
     - **ADR-013:** row text unchanged, and the dated note from design.md §5 is appended (DD-4).
+    - **PRD §5 follow-up (added 2026-12-09, user decision at the T-2 gate):** the Group A addendum row in design.md §5. In `docs/prd.md`, reword only "…by widening the public one" so that it no longer names the removed public download as current.
   - **Traces:** FR-3 (3.1 for this file, and the "ADR rows not rewritten" clause) · design.md §5 Group B, DD-4, P-6
-  - **Files:** `docs/trd/trd.md`
+  - **Files:** `docs/trd/trd.md`; `docs/prd.md` (the PRD §5 follow-up only)
   - **Verify:**
     - `grep -nE "CSV|Download view|export the view" docs/trd/trd.md` → was 10 hits at `0c5cfd6`. Afterwards each remaining hit is one of:
       - the source-data "CSV header" column (2 lines);

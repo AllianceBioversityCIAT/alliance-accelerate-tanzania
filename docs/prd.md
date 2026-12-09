@@ -59,7 +59,7 @@ The Registry solves these by providing a governed, role-aware, map-enabled web s
 - Mobile native apps (responsive web only).
 - Advanced analytics dashboards / BI beyond the landing-page metrics and map filters.
 - Real-time collaboration or record-level audit history UI (basic timestamps only in v1).
-- **Server-side, role-aware administrative data export** (a filtered CSV/spreadsheet download of actor records, scoped by the requester's role and able to carry PII under explicit authorisation). Cut from the MVP on 2026-09-21; ATP-53 closed as cancelled. *(Reversed 2026-12-09, PABRA comment 2a: the `/dashboard` "Download view" button, a public, browser-generated CSV of the current view, was removed.)* If an administrative export is ever revived it is new scope, and it carries its own PII decision — it must not be built by widening the public one.
+- **Server-side, role-aware administrative data export** (a filtered CSV/spreadsheet download of actor records, scoped by the requester's role and able to carry PII under explicit authorisation). Cut from the MVP on 2026-09-21; ATP-53 closed as cancelled. *(Reversed 2026-12-09, PABRA comment 2a: the `/dashboard` "Download view" button, a public, browser-generated CSV of the current view, was removed.)* If an administrative export is ever revived it is new scope, and it carries its own PII decision — it must not be built by reviving the removed public download.
 
 ## 6. User Stories
 

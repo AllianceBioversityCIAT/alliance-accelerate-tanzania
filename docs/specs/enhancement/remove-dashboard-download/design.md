@@ -41,6 +41,7 @@ No runtime change. Comment and test-title edits only (§5) in `backend/src/commo
 | `docs/prd.md` | US-1 ("the directory, map, and CSV never carry") | drop "and CSV" |
 | `docs/prd.md` | US-7 ("The `/dashboard` "Download view" button is a separate, public-only surface…") | state that it no longer exists either |
 | `docs/prd.md` | AC-6 | mark **Withdrawn 2026-12-09 (PABRA comment 2a)**, keeping the old text struck through |
+| `docs/prd.md` | §5 Out of Scope, the sentence after the reversal: "it must not be built by widening the public one" (*added 2026-12-09 at execute time, user decision at the T-2 gate; T-2 Reviewer advisory 1*) | "the public one" now names a removed surface: reword to "by reviving the removed public download" or equivalent; no other change. Executed under T-3 |
 | `docs/ux-ui/design.md` | principle 3 ("…never in the directory, map, or CSV") | drop "or CSV" |
 | `docs/ux-ui/design.md` | route map `/dashboard … with a CSV download of the current view (public columns only…` **and** its continuation line "NOT the admin export (cancelled, PRD §5): no role-aware scope, no filter builder." (JD-6) | reduce the entry to "KPIs + filtered actor view; no download (removed 2026-12-09)" |
 | `docs/ux-ui/design.md` | the ⚠️ note "CSV export is NOT absent from the codebase…" | rewrite: it existed until 2026-12-09 and was removed; keep the note's lesson about universal negatives |

@@ -92,3 +92,23 @@
 - **Decisions made:** no spec edits. In the rework brief the Leader narrowed the Reviewer's remediation to deletion, with no replacement negatives.
 - **Running totals vs budget:** tasks 2 of 4 · review rounds 3 of 7 (T-1: 1, T-2: 2; T-2 was budgeted 2) · doc lines this task +14 / −22. No new breach.
 - **Final verification:** green.
+
+### T-3 Sweep the technical baseline (Group B) — PASS (attempt 1 of 3)
+
+- **Date:** 2026-12-09
+- **Execute-time spec edit (made before T-3 was dispatched):** `design.md` §5 Group A gained an addendum row for PRD §5 ("…by widening the public one"), and `tasks.md` T-3 Scope/Files gained the "PRD §5 follow-up" bullet and `docs/prd.md` (that sentence only). Reason: T-2 Reviewer advisory 1. The user approved it at the T-2 gate on 2026-12-09 ("sigamos como recomiendas"). The meaning of FR-3 is unchanged: it already requires stale claims to be gone. The T-3 Reviewer audited the edit as a named conformance check.
+- **Concurrency check:** `git log --oneline --all -20 -- docs/trd/trd.md` → newest commits `e197cc2` and `b1d0270`, both contained in `staging` / `origin/main`.
+- **Effort / skills:** medium · `software-architect`, `cognitive-doc-design` (task defaults).
+- **Files changed:** `docs/trd/trd.md` (§2 `ExportModule` row; §4 `GET /api/v1/actors` row; §4 removed-rows note; §4 "CSV export:" bullet; §8 disclosure-set bullet; §8 "No list, map or dashboard path"; ADR-013 row with only a dated note appended); `docs/prd.md` (§5: "by widening the public one" → "by reviving the removed public download").
+- **Implementer verification:** `grep -nE "CSV|Download view|export the view" docs/trd/trd.md` → 7 hits (was 10). Classification: L59 dated removal; L71 and L73 source-data "CSV header"; L247 cancelled admin export plus dated removal; L260 "Workbook import … never CSV"; L261 dated "No CSV export of any kind exists"; L448 ADR-013 with its two untouched mentions plus the appended note. ADR-013 prefix check (node: the HEAD row without its trailing ` |` is a prefix of the new row) → `prefix: true`. Falsifiers on scratch copies: replacing CSV in ADR-013 gave `prefix: false`; the HEAD copy keeps the "and stays" hit at L247, while the new file has 0.
+- **Evidence re-run (Leader-inline): VERIFIED.** Grep count 7; independent node prefix check → `prefix: true`; `git status` shows only trd, prd and the two Leader spec files. `git diff staging --stat -- docs/trd/trd.md` is identical to the HEAD diff: `git log staging..HEAD -- docs/trd/trd.md` → 0 commits. This settles Reviewer advisory 1.
+- **Reviewer verdict: PASS.** "The T-3 diff applies all six Group B edits to `docs/trd/trd.md` as specified and appends the ADR-013 note word for word without changing the row's existing text. It also makes the one-sentence PRD §5 change the 2026-12-09 Group A addendum asked for. Each factual sentence it adds checks out against the code." The Reviewer independently confirmed that "No CSV export of any kind exists" is true and scoped to CSV.
+- **ADVISORY (recorded only):**
+  1. Staging vs HEAD diff: resolved above.
+  2. Until T-4 lands, the TRD contradicts code comments that still describe the CSV as present (`security-headers.config.ts` and its spec title, `pii-consent.policy.ts`, `role-aware.serializer.ts`, `frontend/lib/api/actors.ts`). T-4 owns them. Do not merge or archive before T-4 closes.
+- **Not Done / Assumptions (Implementer, verbatim):** "python was not installed, so I applied the edits with a node script (`D:\claude-temp\t3.js`) that asserts exactly one match per site. Line endings were preserved." · "I worded the L59 and L261 replacements myself, following the PRD and ux-design dated-removal style. Please check them in review." · "trd.md retains the "US-1/AC-6" cite inside dated removal statements. I judged it acceptable as history; the Reviewer may differ." Leader adjudication: assumptions only, no owed item. The Reviewer accepted both points.
+- **runtime events:** none
+- **spawns:** Implementer 9 calls, 79,276 tokens, ended complete; Reviewer 7 calls, 50,338 tokens, ended complete.
+- **Requirements covered:** FR-3 3.1 (for `docs/trd/trd.md`), FR-3 "Accepted ADR rows are not rewritten: a dated note is appended"; the PRD §5 follow-up (Group A addendum).
+- **Running totals vs budget:** tasks 3 of 4 · review rounds 4 of 7 · doc lines this task: trd +7/−7, prd +1/−1. No breach.
+- **Final verification:** green.
