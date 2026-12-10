@@ -53,5 +53,22 @@
 - **Forward pointer → T-2:** the full backend suite is red on two pinned exact values until T-2 lands; T-2 must also reword the P-7 titles listed above.
 - **Requirements covered:** FR-1 1.1 (unit), 1.4, 1.5, 1.6; NFR-1, NFR-2, NFR-5 (backend half).
 - **Decisions:** kept the two extra rows and the tolerance-based constant test (Reviewer: conforms).
-- **spawns:** implementer 54 calls, 134,589 tokens, ended complete; reviewer not reported by host at write time.
+- **spawns:** implementer 54 calls, 134,589 tokens, ended complete; reviewer 13 calls, 54,865 tokens, ended complete.
 - **Running totals:** tasks closed 2/6 · LOC net (T-1 +148, T-3 −56) = +92 · review rounds 2 (budget 9).
+
+### T-2 — Prove the boundary over HTTP: list, detail and consent view return only cell centres — PASS (2026-12-10)
+
+- **Final status:** PASS on attempt 1 · Implementer attempts: 1 · effort `high`
+- **Skills (Leader):** `nestjs-testing` (for retired `nestjs-expert`), `systematic-debugging` on demand.
+- **Files changed:** `backend/src/test/pii-boundary.spec.ts`, `backend/src/test/consent-public.e2e.spec.ts`, `backend/src/test/admin-actors-crud.e2e.spec.ts`, `backend/src/test/admin-actors.e2e.spec.ts` (4 files, +52/−6).
+- **Change:** detail `wire.gps` → `{ lat: -3.35, long: 36.65 }` + `res.text` free of `-3.3869`/`36.683`; list sweep adds a literal table for the three seeded GRANTED actors (−3.3869/36.683 → −3.35/36.65; −6.173/35.7416 → −6.15/35.75; −8.9094/33.4608 → −8.95/33.45) + raw-text absence of each stored coordinate; consent preview `record.gps` → `{ lat: -6.85, long: 37.65 }` + body free of `-6.8211`/`37.6616`; "preview equals GET /actors/:id after accept" untouched; P-7 titles reworded ("exact" → "approximate") in all four files.
+- **Implementer verification:** `npm test -- --silent` → `Test Suites: 1 failed, 109 passed, 110 total; Tests: 1 failed, 1938 passed, 1939 total` — only `● FR-13 evidence immutability gate (design.md §5.8) › 1. write-site sweep › the owners live in exactly the expected files`. eslint --quiet exit 0.
+- **Falsifier (T-1 `publicGps` → `return { lat, long }`):** `Tests: 3 failed, 102 passed, 105 total` — `● Public consent-link routes … › POST /consent/view › shows the public-detail set for an UNKNOWN actor …` (`- "lat": -6.85, "long": 37.65` / `+ "lat": -6.8211, "long": 37.6616`, `consent-public.e2e.spec.ts:145`); `● PII boundary … › GET /api/v1/actors/:id › returns a GRANTED actor PII-clean with approximate GPS (the 0.1° cell centre)` (`- -3.35/36.65` / `+ -3.3869/36.683`, `pii-boundary.spec.ts:822`); list sweep red on the same pair. Restored; `git diff --stat -- backend/src/common` empty; targets 105/105. Under the falsifier the absence checks were not reached independently (equality throws first) — Reviewer: acceptable, no mutation passes equality while leaking.
+- **Evidence re-run (Leader, inline, non-author, quiet tree): VERIFIED** — identical `1 failed, 1938 passed`; eslint exit 0. **Baseline:** `staging` worktree (`c681bcf`) `consent-evidence-immutability.spec.ts` → same test fails (`1 failed, 14 passed`) — pre-existing (NFR-4).
+- **Reviewer:** `opus`, **PASS** — every centre recomputed by hand; absence needles are exactly what `JSON.stringify` would emit on a leak; list sweep covers every GRANTED actor with gps; equality test untouched; P-7 grep over `backend/src/test` returns nothing; no assertion weakened.
+- **ADVISORY (recorded, not dispatched):** (A) consent check uses `toMatchObject` on `record.gps` (extra keys ignored) — pre-existing; detail/list pin the key set. (B) P-17 named only the serializer spec's 33.4607 — acted on as a factual correction (below).
+- **Execute-time spec edit:** `design.md` §12 row P-17 — seeds now name both fixtures (serializer spec −8.9094/33.4607; HTTP fixture −8.9094/33.4608, same centre) and the HTTP seed −6.173/35.7416 → −6.15/35.75. Reason: factual correction from the T-2 Reviewer; meaning of no requirement changed. Sweep: `33.4607` in the spec folder → P-6 and T-1 cite the serializer spec, where 33.4607 is correct. Carried as a named conformance check to the next task's Reviewer.
+- **Not Done / Assumptions (Implementer):** seed 3 fixture longitude is 33.4608, not 33.4607 (used actual); added seed 2 to the sweep. No owed item.
+- **Requirements covered:** FR-1 1.1 BUT, 1.2, 1.3 (+AND IT MUST), 1.6 (existing), NFR-3, NFR-4, FR-5 5.1 (admin e2e green).
+- **spawns:** implementer 27 calls, 92,236 tokens, ended complete; reviewer 14 calls, 52,950 tokens, ended complete.
+- **Running totals:** tasks closed 3/6 · LOC net +92 (T-1, T-3) +46 (T-2) = +138 · review rounds 3 (budget 9).

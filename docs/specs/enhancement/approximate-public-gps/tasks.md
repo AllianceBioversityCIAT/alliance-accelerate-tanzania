@@ -34,7 +34,7 @@ T-1 and T-3 are independent and touch disjoint packages (parallel-safe). T-5/T-6
       Skills: nestjs-expert, tdd, systematic-debugging (if a red does not match).
       Done when: all Verify commands exit 0; the naive-float mutation was run and reddened the 36.3/39.9 rows (quoted in `execution.md`); no public-output comment still says "exact".
 
-- [ ] T-2 Prove the boundary over HTTP: list, detail and consent view return only cell centres  (deps: T-1)
+- [x] T-2 Prove the boundary over HTTP: list, detail and consent view return only cell centres  (deps: T-1)
       Scope: `backend/src/test/pii-boundary.spec.ts`: the detail check (`wire.gps`) expects `{ lat: -3.35, long: 36.65 }` and asserts the response text contains neither `-3.3869` nor `36.683`; the list sweep (`item.gps`) adds, for the seeded GRANTED actors, equality to their cell centres and absence of each seeded exact coordinate string from the body (NFR-3); reword titles "exposes exact … GPS" / "with exact GPS" (P-7). `backend/src/test/consent-public.e2e.spec.ts`: preview `record.gps` → `{ lat: -6.85, long: 37.65 }` and body free of `-6.8211`/`37.6616`; the existing "preview equals GET /actors/:id after accept" test stays unchanged and green (FR-1 1.3 AND IT MUST). `admin-actors-crud.e2e.spec.ts`, `admin-actors.e2e.spec.ts`: reword the "exposes exact" titles only (shape-only assertions stay).
       Backend route: `nestjs-expert` (e2e harness) · no `tdd` (assertion update over an existing harness).
       Traces: FR-1 (1.1 BUT, 1.2, 1.3 incl. AND IT MUST, 1.6), NFR-3, FR-5 5.1 (admin read exact — existing admin e2e stays green); design §10 HTTP boundary, P-2, P-6, P-7, P-17

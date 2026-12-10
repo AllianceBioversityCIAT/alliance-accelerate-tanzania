@@ -539,7 +539,7 @@ describe('PII boundary (HTTP e2e, in-memory Prisma)', () => {
       }
     });
 
-    it('exposes exact { lat, long } GPS for GRANTED actors only — no altitude/accuracy', async () => {
+    it('exposes approximate { lat, long } GPS (the 0.1° cell centre, never the stored point) for GRANTED actors only — no altitude/accuracy', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/v1/actors')
         .expect(200);
@@ -550,6 +550,42 @@ describe('PII boundary (HTTP e2e, in-memory Prisma)', () => {
           long: expect.any(Number),
         });
         expect(Object.keys(item.gps)).toEqual(['lat', 'long']);
+      }
+
+      // `approximate-public-gps` FR-1/NFR-3 — BY VALUE, not by shape. Expected
+      // centres are typed as literals (never computed with `publicGps`, which
+      // would make this a tautology). None of the seeded points below is
+      // itself a cell centre, so a stored point returned as-is fails both the
+      // equality and the absence check.
+      const SEEDED_GRANTED_GPS: ReadonlyArray<{
+        id: string;
+        stored: { lat: string; long: string };
+        centre: { lat: number; long: number };
+      }> = [
+        {
+          id: 'actor-granted-1',
+          stored: { lat: '-3.3869', long: '36.683' },
+          centre: { lat: -3.35, long: 36.65 },
+        },
+        {
+          id: 'actor-granted-2',
+          stored: { lat: '-6.173', long: '35.7416' },
+          centre: { lat: -6.15, long: 35.75 },
+        },
+        {
+          id: 'actor-granted-3',
+          stored: { lat: '-8.9094', long: '33.4608' },
+          centre: { lat: -8.95, long: 33.45 },
+        },
+      ];
+      for (const seeded of SEEDED_GRANTED_GPS) {
+        const item = res.body.data.find(
+          (a: { id: string }) => a.id === seeded.id,
+        );
+        expect(item).toBeDefined();
+        expect(item.gps).toEqual(seeded.centre);
+        expect(res.text).not.toContain(seeded.stored.lat);
+        expect(res.text).not.toContain(seeded.stored.long);
       }
     });
 
@@ -756,7 +792,7 @@ describe('PII boundary (HTTP e2e, in-memory Prisma)', () => {
   });
 
   describe('GET /api/v1/actors/:id', () => {
-    it('returns a GRANTED actor PII-clean with exact GPS', async () => {
+    it('returns a GRANTED actor PII-clean with approximate GPS (the 0.1° cell centre)', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/v1/actors/actor-granted-1')
         .expect(200);
@@ -779,8 +815,14 @@ describe('PII boundary (HTTP e2e, in-memory Prisma)', () => {
         expect(JSON.stringify(wire)).not.toContain(forbiddenValue);
       }
       expect(wire.id).toBe('actor-granted-1');
-      expect(wire.gps).toEqual({ lat: -3.3869, long: 36.683 });
+      // `approximate-public-gps` FR-1: the cell centre of the stored
+      // (-3.3869, 36.683) — typed as a literal, never computed via
+      // `publicGps`. The stored point is not itself a centre, so returning it
+      // fails the equality AND the absence check below (NFR-3).
+      expect(wire.gps).toEqual({ lat: -3.35, long: 36.65 });
       expect(Object.keys(wire.gps)).toEqual(['lat', 'long']);
+      expect(res.text).not.toContain('-3.3869');
+      expect(res.text).not.toContain('36.683');
     });
 
     // T-11/DD-1 — DIRECTION 1 (FR-1): every PUBLICLY_DISCLOSED_FIELDS member
