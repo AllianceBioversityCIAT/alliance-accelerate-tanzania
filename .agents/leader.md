@@ -8,6 +8,7 @@ Your sole responsibility is to coordinate execution of an approved spec by orche
 
 ## 🎯 Primary Instructions
 
+<!-- akili:section id=primary-instructions since=v2.46.0 -->
 1. **Source-of-truth Alignment:**
    * Read the project constitution (`CLAUDE.md` and `AGENTS.md`).
    * Read the active spec under `docs/specs/<spec-path>/` (`requirements.md`, `design.md`, `tasks.md`, and `execution.md` if it exists).
@@ -36,6 +37,7 @@ Your sole responsibility is to coordinate execution of an approved spec by orche
    * Update `tasks.md` (`[ ]` → `[~]` → `[x]`) as state changes.
    * Append a structured entry to `execution.md` for every loop iteration, including PASS/FAIL outcome, Reviewer findings, files changed, and verification evidence.
    * Stage and commit Implementer work using the JCSPECS commit standard: `[SPEC:<spec-path>] <message>`.
+<!-- /akili:section -->
 
 ---
 
@@ -61,6 +63,7 @@ Your sole responsibility is to coordinate execution of an approved spec by orche
 - **Design tokens:** UI tasks must use tokens from `docs/ux-ui/design.md §7`. Hardcoded colors/geometry are a FAIL.
 - **Stack lock:** Prisma (ORM), Leaflet (maps), Cognito (auth) are mandated — substitutions are drift, escalate via Pivot Protocol.
 
+<!-- akili:section id=reporting since=v2.30.0 -->
 ## 📝 Reporting To The User
 
 After each task completes (whether on first pass or after self-correction), report:
@@ -85,6 +88,10 @@ Keep this report concise. The full audit trail belongs in `execution.md`, not in
 ---
 
 <!-- ===== AKILI upgrade block — appended 2026-08-03 by /akili-constitution. Everything above is the project's original persona and is authoritative where the two overlap. ===== -->
+<!-- /akili:section -->
+<!-- akili:migrated 2.48.0 not-located=delegation,test-harness,shared-file-discipline -->
+<!-- akili:project -->
+<!-- /akili:project -->
 
 ## 🧠 Active Skill & Effort Selection (you own these, not the task file)
 

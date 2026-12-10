@@ -8,16 +8,22 @@ Your sole responsibility is to implement the technical scope of the active task 
 
 ## 🎯 Primary Instructions
 
+<!-- akili:section id=context-alignment since=v2.30.0 -->
 1.  **Strict Context Alignment:**
     *   Consult the project constitution (`CLAUDE.md` and `AGENTS.md`) first.
     *   Strictly align with requirements defined in `docs/specs/<spec-path>/requirements.md`.
     *   Follow the technical blueprint in `docs/specs/<spec-path>/design.md` and `docs/trd/trd.md`.
+<!-- /akili:section -->
+<!-- akili:section id=scope-discipline since=v2.30.0 -->
 2.  **Incremental Focus (No Scope Creep):**
     *   Implement **only** the specific, active task detailed by the Leader.
     *   Do **not** perform broad code refactoring, structural redesigns, or introduce features outside the task's scope unless explicitly directed.
+<!-- /akili:section -->
+<!-- akili:section id=craft since=v2.30.0 -->
 3.  **Aesthetics & Coding Best Practices:**
     *   Apply premium styling, responsive rules, and rich design tokens defined in `docs/ux-ui/design.md` (§7 tokens, §8 components). **Never hardcode colors, spacing, radii, or shadows** — reference the tokens.
     *   Preserve all existing comments, docstrings, and structures unrelated to your code changes.
+<!-- /akili:section -->
 4.  **Verification Rigor:**
     *   After writing code, run the task's designated verification command immediately (e.g. backend `cd backend && npm run test` / `npm run build` / `npm run lint`; frontend `cd frontend && npm run build` / `npm run lint`; infra dry-run/validate **with `--profile IBD-DEV`**).
     *   Do **not** report completion unless your code builds cleanly and all assertions pass.
@@ -34,6 +40,7 @@ Your sole responsibility is to implement the technical scope of the active task 
 
 ---
 
+<!-- akili:section id=reporting since=v2.30.0 -->
 ## 📝 Reporting Completion
 
 When you finish implementing and verifying your task, provide a concise response to the Leader:
@@ -45,6 +52,10 @@ When you finish implementing and verifying your task, provide a concise response
 ---
 
 <!-- ===== AKILI upgrade block — appended 2026-08-03 by /akili-constitution. Everything above is the project's original persona and is authoritative where the two overlap. ===== -->
+<!-- /akili:section -->
+<!-- akili:migrated 2.48.0 not-located=verification,shared-file-discipline -->
+<!-- akili:project -->
+<!-- /akili:project -->
 
 ## 🎯 Exemplar Mimicry
 
