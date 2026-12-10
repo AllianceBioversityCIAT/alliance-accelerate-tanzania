@@ -7,11 +7,10 @@
  * `NEVER_PUBLIC_FIELDS`), so this component can only ever show what the
  * public profile would — and it offers no input: the page MUST NOT let the
  * respondent edit the actor's data (FR-9 BUT clause). Empty values render an
- * em-dash (design.md §1 principle 3); GPS is shown as it would be after accept.
+ * em-dash (design.md §1 principle 3). No coordinates are shown (approximate-public-gps FR-2).
  */
 
 import type { PublicActorDetail } from '@/lib/api/actors';
-import { formatHemisphericPair } from '@/lib/geo/coordinates';
 import { CROPS } from '@/lib/content/crops';
 import { countryName } from '@/lib/content/countries';
 import { additionalRoleLabels, roleLabel } from '@/lib/content/roles';
@@ -24,12 +23,8 @@ function cropList(crops: PublicActorDetail['crops']): string {
   return names.length > 0 ? names.join(', ') : DASH;
 }
 
-function formatGps(gps: PublicActorDetail['gps']): string {
-  return gps ? formatHemisphericPair(gps.lat, gps.long) : DASH;
-}
-
 export default function ConsentRecordPreview({ record }: Readonly<{ record: PublicActorDetail }>) {
-  const rows: ReadonlyArray<{ label: string; value: string; mono?: boolean }> = [
+  const rows: ReadonlyArray<{ label: string; value: string }> = [
     { label: 'Organization', value: record.traderName || DASH },
     { label: 'Type', value: record.traderType ? roleLabel(record.traderType) : DASH },
     {
@@ -45,7 +40,6 @@ export default function ConsentRecordPreview({ record }: Readonly<{ record: Publ
     },
     { label: 'Crops', value: cropList(record.crops) },
     { label: 'Other crops', value: record.otherCrops || DASH },
-    { label: 'Coordinates', value: formatGps(record.gps), mono: true },
     { label: 'Contact person', value: record.contactPerson || DASH },
     { label: 'Position', value: record.position || DASH },
     { label: 'Sex', value: record.sex || DASH },
@@ -70,14 +64,7 @@ export default function ConsentRecordPreview({ record }: Readonly<{ record: Publ
             <dt className="mb-0.5 text-xs font-medium uppercase tracking-wide text-muted">
               {row.label}
             </dt>
-            <dd
-              className={[
-                'break-words text-sm font-semibold text-fg',
-                row.mono ? 'font-mono' : '',
-              ].join(' ')}
-            >
-              {row.value}
-            </dd>
+            <dd className="break-words text-sm font-semibold text-fg">{row.value}</dd>
           </div>
         ))}
       </dl>

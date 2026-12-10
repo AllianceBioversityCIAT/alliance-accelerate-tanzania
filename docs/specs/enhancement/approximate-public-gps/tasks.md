@@ -48,7 +48,7 @@ T-1 and T-3 are independent and touch disjoint packages (parallel-safe). T-5/T-6
       Skills: nestjs-expert, systematic-debugging.
       Done when: Verify green; the T-1-revert falsifier was run and reddened the detail and consent checks (quoted); the equality test is unchanged in the diff.
 
-- [ ] T-3 Remove coordinate text from the profile and the consent preview  (deps: none)
+- [x] T-3 Remove coordinate text from the profile and the consent preview  (deps: none)
       Scope: `ProfileLocation.tsx`: delete the "Coordinates" block and `formatGps`; update the header comment and JSDoc that promise "textual coordinates" (OQ-3). `ConsentRecordPreview.tsx`: delete the `{ label: 'Coordinates', … }` row and `formatGps`. Delete `formatHemisphericPair` and its display-decimals constant from `frontend/lib/geo/coordinates.ts` and their cases in `coordinates.test.ts` — first re-run `grep -rn "formatHemisphericPair" frontend --include=*.ts --include=*.tsx` (excluding `node_modules`, `.next`) and proceed only if the two screens are the only callers (P-8). Tests: `ProfileView.test.tsx` — turn "renders GPS coordinates as text when present" into an absence check (no "Coordinates", no `°` text) **on the fixture actor with non-null `gps`**, and assert country/region/district still render (2.1 BUT); `app/(consent)/consent/page.test.tsx` — the `'3.3869° S, 36.6830° E'` assertion becomes absence, other rows still asserted (2.2 BUT); `ConsentRecordPreview.test.tsx` — add an absence case with non-null `gps`.
       Design route: existing tokens/components only, no new visual element (design §5.1); `react-doctor` after the change.
       Traces: FR-2 (2.1 incl. BUT, 2.2 incl. BUT, 2.3), requirements OQ-2 (resolved: no replacement text); design §5.1, §8.1 DD-5, P-8, P-9

@@ -120,10 +120,17 @@ describe('ProfileView', () => {
       expect(screen.getByRole('heading', { name: 'Location', level: 2 })).toBeInTheDocument();
     });
 
-    it('renders GPS coordinates as text when present', () => {
+    it('renders no coordinate text although the actor carries a non-null gps', () => {
+      // ACTOR_FULL has gps { lat: -6.17, long: 35.74 } — the absence is not a null-gps artefact.
+      expect(ACTOR_FULL.gps).not.toBeNull();
       renderProfile();
-      // formatGps(-6.17, 35.74) → '6.1700° S, 35.7400° E'
-      expect(screen.getByText('6.1700° S, 35.7400° E')).toBeInTheDocument();
+      expect(screen.queryByText(/Coordinates/i)).not.toBeInTheDocument();
+      expect(document.body.textContent).not.toMatch(/°/);
+      // The rest of the Location section still renders (2.1 BUT).
+      expect(screen.getByText('Country')).toBeInTheDocument();
+      expect(screen.getByText('Region')).toBeInTheDocument();
+      expect(screen.getByText('District')).toBeInTheDocument();
+      expect(screen.getAllByText(/Dodoma Urban/).length).toBeGreaterThanOrEqual(1);
     });
 
     it('renders the Market Activity section heading', () => {
