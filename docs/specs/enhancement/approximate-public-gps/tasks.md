@@ -91,7 +91,7 @@ T-1 and T-3 are independent and touch disjoint packages (parallel-safe). T-5/T-6
       Skills: product-manager-toolkit, cognitive-doc-design.
       Done when: Verify passes and the Reviewer has read every public-location sentence in both files.
 
-- [ ] T-6 Update the TRD and add ADR-019  (deps: T-5)
+- [x] T-6 Update the TRD and add ADR-019  (deps: T-5)
       Scope: `docs/trd/trd.md`: the Disclosure set paragraphs (both) say public `gps` is the cell centre (`PUBLIC_GPS_CELL_DEGREES`, 0.1°), exact only for admins; §8 consent view: "exact GPS included" → the approximate point, still equal to what Accept publishes; QA-1/QA-2: response expectations include "no stored exact coordinate on any public path"; new **ADR-019** (supersedes ADR-004 in part — its "exact GPS only for `GRANTED`" clause), with alternatives (jitter with secret, region centroid, float floor) and the accepted residual (single-actor cell ≈ 11 km, R-2); ADR-004 and ADR-013 get a dated appended note, never rewritten. **First step:** re-check the ADR number against unmerged branches (`git log --oneline --all -20 -- docs/trd/trd.md`, then the newest ADR in each); use the next free number if 019 is taken. Also a deploy note in the ADR: deploy the backend before the frontend (design R-4).
       Traces: FR-6 (6.1 for the TRD, 6.2, BUT no archived/kaizen edits), design DD-7, P-11
       Files: docs/trd/trd.md
