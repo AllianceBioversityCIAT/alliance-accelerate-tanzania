@@ -60,7 +60,7 @@ None (FR-5 5.3). `gpsLatitude`/`gpsLongitude` stay `Decimal(10,7)`.
 
 - `Public` loses the exact point on every path (FR-1). The projection takes only the exact point and the constant, no secret (NFR-1): even the authors cannot invert it beyond "somewhere in this 0.1° cell".
 - The spread (DD-4) runs on already-approximate public data and public ids; it adds no information.
-- `admin`/`staff` unchanged; duplicate detection reads stored columns (P-13).
+- `Admin` unchanged (*corrected 2026-12-10, execution T-5: read "`admin`/`staff`"; `Staff` reads only the public projection*); duplicate detection reads stored columns (P-13).
 - Residual exposure: a cell holding a single actor narrows that actor to ≈ 11 km × 11 km (proposal R-2) — accepted in ADR-019.
 
 ## 7. Infrastructure / Deployment

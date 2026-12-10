@@ -18,7 +18,7 @@
 
 ## 1. Summary
 
-PABRA asked that GPS coordinates stay in the back end and that actors appear on the map "without location identity" (comment 2b). Today all three public reads return the stored exact point, two screens print it, and the map zooms to street level (proposal §3, P-1…P-5). This spec makes the **server** replace every public point with the centre of a fixed grid cell, removes coordinate text from public screens, caps the public map's zoom, and keeps actors that share a cell individually selectable. Exact coordinates remain stored and remain visible to `admin`/`staff`.
+PABRA asked that GPS coordinates stay in the back end and that actors appear on the map "without location identity" (comment 2b). Today all three public reads return the stored exact point, two screens print it, and the map zooms to street level (proposal §3, P-1…P-5). This spec makes the **server** replace every public point with the centre of a fixed grid cell, removes coordinate text from public screens, caps the public map's zoom, and keeps actors that share a cell individually selectable. Exact coordinates remain stored and remain visible to `Admin` (admin routes) *(corrected 2026-12-10, execution T-5: read "`admin`/`staff`")*.
 
 ## 2. Glossary
 
@@ -52,7 +52,7 @@ PABRA asked that GPS coordinates stay in the back end and that actors appear on 
   - **Scenario 1.4 (determinism):** GIVEN any actor WHEN its public read is repeated any number of times THEN `gps` is identical every time. BUT it must NOT vary per request, per caller, or per time (no randomness), so repeated reads cannot be averaged to recover the exact point.
   - **Scenario 1.5 (sign and boundary):** GIVEN exact points with negative latitude, negative longitude, and a coordinate lying exactly on a cell edge WHEN projected THEN each yields the centre of the cell whose lower edge it is on or above (the cell is half-open: lower edge included, upper edge excluded). AND IT MUST be within half a cell of the exact point on each axis.
   - **Scenario 1.6 (no location):** GIVEN a `GRANTED` actor missing either coordinate, or a non-`GRANTED` actor WHEN read publicly THEN `gps` is `null`, as today.
-- **PII/RBAC impact:** Tightens `Public`: the exact point leaves no public path. `admin`/`staff` unaffected (FR-5).
+- **PII/RBAC impact:** Tightens `Public`: the exact point leaves no public path. `Admin` unaffected (FR-5). *(Corrected 2026-12-10, execution T-5: read "`admin`/`staff`"; `Staff` has no admin read — PRD §3 Target Personas, `AdminActorsController` class-level `@Roles('Admin')`.)*
 
 ### FR-2: No public screen prints coordinates
 - **Description:** No public screen MUST render numeric latitude/longitude text.
@@ -81,7 +81,7 @@ PABRA asked that GPS coordinates stay in the back end and that actors appear on 
 ### FR-5: Exact coordinates stay available where they are needed
 - **Description:** Stored data, admin reads, admin forms, import, and duplicate detection MUST behave exactly as before.
 - **Acceptance criteria:**
-  - **Scenario 5.1:** GIVEN an actor stored at (−6.8123, 39.2876) WHEN an `admin` or `staff` reads it through an admin route THEN `gpsLatitude`/`gpsLongitude` are the exact stored values.
+  - **Scenario 5.1:** GIVEN an actor stored at (−6.8123, 39.2876) WHEN an `Admin` reads it through an admin route (*corrected 2026-12-10, execution T-5: read "an `admin` or `staff`"; admin routes are `Admin`-only*) THEN `gpsLatitude`/`gpsLongitude` are the exact stored values.
   - **Scenario 5.2:** GIVEN two actors whose exact points are near each other WHEN duplicate detection runs (admin create, import, registration review) THEN it classifies them exactly as before.
   - **Scenario 5.3:** No migration, no schema change, and no write to stored GPS values.
 - **PII/RBAC impact:** none.

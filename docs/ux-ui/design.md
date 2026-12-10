@@ -124,7 +124,7 @@
 | Landing | Public | Hero, 3–4 metric stat cards, CTA into Directory & Map, crop legend. |
 | About | Public | Project narrative: hero, the challenge (3% formal-sector clause), the demand-led model (`PillarCards`), crops & value chains (per-crop cards with representative varieties), partners (`PartnerWall`), four enterprise case studies (the hero links the ACCELERATE project website), and an "About this registry" section with CTAs into Map / Directory / Contact. |
 | Directory | Public | Search bar, filter chips, paginated table/cards of actors (public fields only). |
-| Actor Profile | Public / Staff / Admin | Identity, location, crop(s), capacity, main type plus any additional types; for a consenting actor, the full record including a Contact section (`ProfileContact`) renders unconditionally — no "restricted" affordance remains. |
+| Actor Profile | Public / Staff / Admin | Identity, location (no coordinates shown), crop(s), capacity, main type plus any additional types; for a consenting actor, the full record including a Contact section (`ProfileContact`) renders unconditionally — no "restricted" affordance remains. |
 | Seed Map | Public | Full-bleed Leaflet map, filter panel, marker popups, result count. |
 | Discovery Dashboard | Public | KPI tiles and filtered actor view. Public audience; no download. |
 | Registration Form | Public | Sectioned form (Identity · Location · Crops & capacity · Contact · Data protection & consent), in-flow versioned consent disclosure, OTP verification step. Server-validated to the same DTO rules as the admin create form. |
@@ -309,6 +309,6 @@ Buttons (primary/secondary/ghost/danger) · Input/Select/Textarea with label + e
 ## 13. Open Gaps / Open Questions
 
 - Marker clustering strategy at country zoom for 1,000+ points (Leaflet.markercluster vs. server-side aggregation) — decide before scale testing.
-- Whether public map should jitter GPS (ties to PRD OQ-3).
+- ~~Whether public map should jitter GPS (ties to PRD OQ-3).~~ **Resolved 2026-12-10 (PABRA 2b):** the server returns the 0.1° cell centre to the public, the public map caps at zoom 11, and actors sharing a point are fanned out on small rings inside the cell.
 - Final logo/brand assets pending from the program team; current palette is provisional but token-driven.
 - Localization (English-only v1; Swahili a likely future need) — keep copy externalizable.

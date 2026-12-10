@@ -36,7 +36,7 @@ PABRA wants actors to remain **discoverable on the map**, but no public visitor 
 | P-6 | The baseline records this as intended. PRD OQ-3 says *"Default v1: exact coordinates are non-PII and shown publicly."* TRD ADR-004 says *"exact GPS only for `GRANTED`"*. | `docs/prd.md` §OQ-3; `docs/trd/trd.md` ADR-004, the Disclosure set paragraph |
 | P-7 | The code was built to change in one place. `publicGps` is documented as the isolation point: *"Legal may later choose a coarsened-GPS alternative — that change is isolated to `publicGps`"*. | `pii-consent.policy.ts`, the doc comment on `isPublic` |
 
-**Not exposed today** (and out of scope): admin reads (`admin-actor.serializer.ts`) correctly return exact GPS to `admin` and `staff`. `gpsAltitude` and `gpsAccuracy` are already in `NEVER_PUBLIC_FIELDS`.
+**Not exposed today** (and out of scope): admin reads (`admin-actor.serializer.ts`) correctly return exact GPS to `admin` *(corrected 2026-12-10, execution T-5: read "`admin` and `staff`"; admin routes are `Admin`-only)*. `gpsAltitude` and `gpsAccuracy` are already in `NEVER_PUBLIC_FIELDS`.
 
 ## 4. Proposed Outcome
 

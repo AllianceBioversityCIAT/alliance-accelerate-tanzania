@@ -78,7 +78,7 @@ T-1 and T-3 are independent and touch disjoint packages (parallel-safe). T-5/T-6
       Skills: vercel-react-best-practices, react-doctor, tdd (spread function), nestjs-expert (parity spec).
       Done when: Verify green; the observed red of each new test quoted in `execution.md`; each falsifier run and reddened; HITL result recorded.
 
-- [ ] T-5 Update the PRD and the UX design  (deps: T-1, T-2, T-3, T-4)
+- [x] T-5 Update the PRD and the UX design  (deps: T-1, T-2, T-3, T-4)
       Scope: `docs/prd.md`: OQ-3 marked **resolved 2026-12-10 (PABRA 2b)**: approximate (cell-centre) location in public, exact for admins; the old default kept struck through. AC-3: markers at the actor's approximate location (dated note). `docs/ux-ui/design.md`: the open item "Whether public map should jitter GPS (ties to PRD OQ-3)" marked resolved with the rule (server cell centre, public map zoom ≤ 11, shared points fanned out); the Actor Profile/Location description no longer implies coordinates. No other section edited.
       Traces: FR-6 (6.1 for these files, 6.2 AC-3/OQ-3, BUT no archived/kaizen edits); design §1 Docs row, P-11
       Files: docs/prd.md, docs/ux-ui/design.md
