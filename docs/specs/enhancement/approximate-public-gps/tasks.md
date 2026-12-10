@@ -19,7 +19,7 @@ T-1 and T-3 are independent and touch disjoint packages (parallel-safe). T-5/T-6
 
 ## Tasks
 
-- [ ] T-1 Coarsen `publicGps` to the cell centre, with its unit table  (deps: none)
+- [x] T-1 Coarsen `publicGps` to the cell centre, with its unit table  (deps: none)
       Scope: In `backend/src/common/pii-consent.policy.ts`: export `PUBLIC_GPS_CELL_DEGREES = 0.1`; `publicGps` keeps its consent gate and null handling and returns the cell centre computed with the DD-2 integer method (10⁻⁷ units, floor division, centre = index × cellUnits + cellUnits ÷ 2, then ÷ 10⁷). Update the module's doc comments that say "exact GPS" for public output (P-7). Update the unit tests that pin exact public values: `pii-consent.policy.spec.ts` (`describe('publicGps')`), `role-aware.serializer.spec.ts` (`{ lat: -8.9094, long: 33.4607 }` → `{ lat: -8.95, long: 33.45 }`; titles "exact gps" reworded), `actors.service.spec.ts` (`{ lat: -3.3869, long: 36.683 }` → `{ lat: -3.35, long: 36.65 }`). `actors.controller.spec.ts` mocks the service: no change.
       Backend route: `nestjs-expert` (policy module + serializer specs) · test-first (`tdd`).
       Traces: FR-1 (1.1, 1.4, 1.5, 1.6), NFR-1, NFR-2, NFR-5 (backend half); design §4 DD-1/DD-2/DD-3, §10 Unit (backend), Premise Ledger P-1, P-6, P-7

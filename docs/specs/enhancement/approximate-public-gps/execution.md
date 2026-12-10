@@ -35,3 +35,23 @@
 - **Decisions:** removed the dead `mono` row option (Reviewer: in scope).
 - **spawns:** implementer 16 calls, 95,947 tokens, ended complete; reviewer 13 calls, 51,826 tokens, ended complete.
 - **Running totals:** tasks closed 1/6 · LOC net (T-3) −56 · review rounds 1 (budget 9).
+
+### T-1 — Coarsen `publicGps` to the cell centre, with its unit table — PASS (2026-12-10)
+
+- **Final status:** PASS on attempt 1 · Implementer attempts: 1 · effort `xhigh` (PII boundary; `max` barred on T2)
+- **Skills (Leader):** `tdd`, `nestjs-testing` (substituted for retired `nestjs-expert`), `systematic-debugging` on demand.
+- **Files changed:** `backend/src/common/pii-consent.policy.ts`, `backend/src/common/pii-consent.policy.spec.ts`, `backend/src/common/role-aware.serializer.spec.ts`, `backend/src/actors/actors.service.spec.ts` (4 files, +185/−37). `actors.controller.spec.ts` unchanged, 3/3 green.
+- **Implementation:** `PUBLIC_GPS_CELL_DEGREES = 0.1` exported; private `toCellCentre`: `units = Math.round(deg × 1e7)`, `idx = Math.floor(units / cellUnits)`, `(idx × cellUnits + cellUnits / 2) / 1e7`, `cellUnits = Math.round(PUBLIC_GPS_CELL_DEGREES × 1e7)`. Consent gate, `toFiniteNumber` and null handling unchanged. "Exact" wording rewritten in the file header, `isPublic`, `publicGps` and `PUBLICLY_DISCLOSED_FIELDS` docs.
+- **Red run (pre-implementation, constant only):** 13 failed / 46 passed across the 3 specs, all value assertions — e.g. `● publicGps › projects (36.3, 39.9) to the cell centre (36.35, 39.95)` / `- "lat": 36.35, "long": 39.95` / `+ "lat": 36.3, "long": 39.9`.
+- **Implementer verification:** `npx jest src/common src/actors/actors.service.spec.ts --silent` → 15 suites, 302 tests passed; `npx eslint "{src,test}/**/*.ts" --quiet` exit 0; `npm run build` exit 0.
+- **Falsifier 1 (naive float floor):** `Tests: 1 failed, 21 passed, 22 total` — `● publicGps › projects (36.3, 39.9) to the cell centre (36.35, 39.95) — float-breaking edges: naive float floor gives cells 362 / 398` / `- "lat": 36.35, "long": 39.95` / `+ "lat": 36.25, "long": 39.85`. Restored (sha256 OK).
+- **Falsifier 2 (return input unchanged):** `Tests: 13 failed, 46 passed, 59 total` — every value row red (e.g. `+ "lat": -6.8123, "long": 39.2876`). Restored (sha256 OK).
+- **Evidence re-run (Leader, inline, non-author, quiet tree): VERIFIED** — same three commands: 15 suites / 302 tests passed; eslint exit 0; build exit 0.
+- **Reviewer:** `opus`, **PASS** — DD-2 arithmetic exact (every row recomputed by hand, incl. signs and half-open edges); consent gate/null handling unchanged; one backend definition (NFR-2); no public-output "exact" wording left in the task's files; extra rows add to, not contradict, §10.
+- **ADVISORY (recorded, not dispatched):** (1) the constant's doc cites `frontend/lib/geo/public-gps.ts` and a parity test that exist only once T-4 lands. (2) Stored lat exactly 90 / long exactly 180 maps to 90.05 / 180.05 (half-open rule; unreachable for African actors). (3) Falsifier counts rest on the Implementer's report; green state backed by the Leader re-run. (4) Reviewer wrapper cannot load skills.
+- **Not Done / Assumptions (Implementer, verbatim summary):** downstream `pii-boundary.spec.ts` (`GET /api/v1/actors/:id › returns a GRANTED actor PII-clean with exact GPS`) and `consent-public.e2e.spec.ts` (`POST /consent/view › shows the public-detail set for an UNKNOWN actor …`) now red on pinned stored values — **T-2's scope** (deps T-1), no owed item in T-1. Two extra table rows `(36.2999999, 39.8999999) → (36.25, 39.85)`, `(-6.9000001, 39.2876) → (-6.95, 39.25)` (upper-edge-excluded half of 1.5). Whole-even-units test tolerance-based (`|units − round(units)| < 1e-6`) so a future legal value like 0.07 is not rejected by float noise. Leftover P-7 titles in `backend/src/test/` → T-2.
+- **Forward pointer → T-2:** the full backend suite is red on two pinned exact values until T-2 lands; T-2 must also reword the P-7 titles listed above.
+- **Requirements covered:** FR-1 1.1 (unit), 1.4, 1.5, 1.6; NFR-1, NFR-2, NFR-5 (backend half).
+- **Decisions:** kept the two extra rows and the tolerance-based constant test (Reviewer: conforms).
+- **spawns:** implementer 54 calls, 134,589 tokens, ended complete; reviewer not reported by host at write time.
+- **Running totals:** tasks closed 2/6 · LOC net (T-1 +148, T-3 −56) = +92 · review rounds 2 (budget 9).
