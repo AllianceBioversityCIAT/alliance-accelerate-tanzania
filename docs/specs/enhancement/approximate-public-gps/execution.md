@@ -73,7 +73,7 @@
 - **spawns:** implementer 27 calls, 92,236 tokens, ended complete; reviewer 14 calls, 52,950 tokens, ended complete.
 - **Running totals:** tasks closed 3/6 · LOC net +92 (T-1, T-3) +46 (T-2) = +138 · review rounds 3 (budget 9).
 
-### T-4 — Cap the public map's zoom and spread shared points inside their cell — `[~]` Reviewer PASS, HITL pending, budget tripwire (2026-12-10)
+### T-4 — Cap the public map's zoom and spread shared points inside their cell — PASS (Reviewer 2026-12-10; HITL 2026-12-11)
 
 - **Status:** Reviewer **PASS** on attempt 1; task held `[~]` — Done-when owes the human HITL check (`/map`, `/dashboard`), and the budget tripwire fired at this gate (below). Effort `high`.
 - **Skills (Leader):** `tdd`, `vercel-react-best-practices`, `nestjs-testing` (for retired `nestjs-expert`), `react-doctor` after.
@@ -93,8 +93,18 @@
 - **Budget tripwire (design §11):** measured `git diff --numstat` per task — T-1 +148, T-2 +46, T-3 −56, T-4 +437 → **+575 net vs ≈ 400** (T-4 alone +437 vs ≈ 120). Cause: T-4's tests (+273: spread 188, static read 85) and the spread module (+112) — the estimate priced the module, not the test table the task itself enumerates. Tasks 3 of 6 closed (on track); review rounds 4 of ≈ 9 (on track). Escalated to the user; not auto-approved.
 - **spawns:** implementer 42 calls, 124,857 tokens, ended complete; reviewer 14 calls, 71,438 tokens, ended complete; implementer (continuation) 4 calls, 67,422 tokens, ended complete.
 - **Tripwire decision (user, 2026-12-10):** "si" — the +575-vs-≈400 LOC overrun is accepted and execution continues with T-5. T-5 starts while T-4 is `[~]` (its dependency) with that same approval: T-4's code is committed and Reviewer-PASSed; only the HITL check is owed, and the user will report it. Deviation from strict dependency order, recorded.
+- **HITL — PASS (2026-12-11).** Local stack per `docs/infrastructure.md` §6 (API `:3001`, web `:3000`, MySQL 8.0.40 local). **Who ran it:** the user checked the `/map` zoom cap by eye (screenshot: `+` disabled over Mbeya, towns and roads visible, no street or building level); the Leader ran the rest in the user's Chrome (Claude in Chrome), at the user's request ("puedes usar el skill de chrome, y hacer las pruebas tú"). The user then approved closing T-4 on that evidence.
+  - **Datasets.** (a) `tanzania-real`: the November backup (`accelerate-20261124_23_45_01.sql.gz`) plus TM-2026-0015/0016 rebuilt from their `ActorAuditLog` DELETE snapshots — the 4 actors the user team loaded (3 with GPS, each in its own cell). (b) `tanzania-dev`: `prisma/seed-synthetic.ts` (436 de-identified `GRANTED` actors) — the only set with ≥ 3 actors in one cell.
+  - **Zoom stops at 11, no building-level view.** `/map` (real): tile URLs at `z = 11`, `.leaflet-control-zoom-in` has `leaflet-disabled`; still 11 after 10 wheel ticks and 3 `=` keypresses. `/dashboard` (real): 15 `+` clicks → max tile `z = 11`, `+` disabled.
+  - **Selecting an actor lands on its marker.** `/map` (real): clicking the *Kinemo Seed Company Ltd* card puts its marker at (1128, 593) in a 2257 × 1185 map — the centre — with its popup open.
+  - **≥ 3 actors sharing a cell show separated, clickable markers.** `/map` (synthetic), cell `-8.95, 33.45` (7 actors): 7 markers at 7 distinct positions, min 22 px apart. Ring 1 = 6 markers at radius 0.0151° (σ 0.00001°; expected 0.15 × 0.1 = 0.015) at −180°, −120°, −60°, 0°, 60°, 120° (phase 0 = east); ring 2 = 1 marker at 0.0302° (expected 0.030) — DD-4 as specified. Real mouse clicks on 3 markers (the ring-2 one and two ring-1 ones) each opened its own actor's popup.
+  - Browser console: no errors. Evidence screenshots kept outside the repo (`D:\claude-temp\claude-chrome-screenshots-nfuqqc\screenshot-1797001020975-1.png`, `…-1797001012403-0.png`).
+  - **Follow-ups found during HITL (outside this spec, not dispatched):** (F1) on the `/dashboard` map the legend panel covers the Leaflet zoom buttons (`document.elementFromPoint` on `+` returns the legend), so a mouse user cannot zoom with the buttons; this spec did not touch `MapLegend.tsx`/`DashboardMapPanel.tsx` or the control position — pre-existing. (F2) A coastal or lakeshore actor's cell centre can fall in water (up to ≈ 7 km from its point); seen on the synthetic seed, whose jitter already puts Dar es Salaam/Kigoma points offshore. Not a privacy defect; question for PABRA at archive (accept, or snap to land). Not measurable on real data yet: the production backups of 2026-11-25 → 2026-12-04 hold 0 actors.
 
-### T-5 — Update the PRD and the UX design — in progress
+**T-4 final status: PASS** (Reviewer attempt 1; HITL 2026-12-11). Requirements covered: FR-3 (3.1–3.3), FR-4 (4.1–4.3), NFR-5 (frontend half + parity); design DD-4/DD-6, P-4, P-5, P-10.
+**Running totals:** tasks closed **6/6** · LOC net +575 · review rounds 9 of ≈ 9.
+
+### T-5 — Update the PRD and the UX design — PASS (2026-12-10)
 
 **Attempt 1 — FAIL (2026-12-10).** Effort `medium`; skills `product-manager-toolkit`, `cognitive-doc-design`.
 - Files: `docs/prd.md` (AC-3, OQ-3), `docs/ux-ui/design.md` (§4 Actor Profile row, §13 jitter item).
@@ -123,7 +133,7 @@
 **T-5 final status: PASS on attempt 3** (3 Reviewer verdicts; 2 Implementer spawns). Requirements covered: FR-6 6.1 (PRD, UX), 6.2 (AC-3, OQ-3), BUT. Carry to T-6: the `Admin`-only correction (TRD wording must not say `staff` reads exact GPS).
 **Running totals:** tasks closed 4/6 (T-4 `[~]`, HITL) · LOC net +575 (T-5 baselines +4/−4) · review rounds 7 (T-1 1, T-2 1, T-3 1, T-4 1, T-5 3) of ≈ 9.
 
-### T-6 — Update the TRD and add ADR-019 — in progress
+### T-6 — Update the TRD and add ADR-019 — PASS (2026-12-10)
 
 **ADR number re-check (Leader, 2026-12-10, after `git fetch --all`):** highest `ADR-0NN` in `docs/trd/trd.md` across every local and remote ref = ADR-018; newest TRD commit on any ref `60dc74e`. Implementer re-ran `git log --oneline --all -5 -- docs/trd/trd.md` → `60dc74e`, `e197cc2`, `b1d0270`, `0df8181`, `da45016`. **ADR-019 allocated.**
 
@@ -142,7 +152,7 @@
 - Files: `docs/trd/trd.md` — only the three ADR-019 phrases: "(proposal R-2; design §6)"; "`GET /api/v1/actors` and `GET /api/v1/actors/:id` still have no rate limit (ADR-013's accepted cost)"; "one constant per package, held equal by `public-gps-parity.spec.ts`; the fixed expected centres in `pii-consent.policy.spec.ts` and `pii-boundary.spec.ts` are recomputed by hand, by design". Each verified against its source (proposal §12 R-2, design §6/§9; TRD §8 "Abuse bounds", `consent-public.controller.ts` class-level `ConsentThrottleGuard`, ADR-013; parity spec, `CELL_CENTRE_TABLE`, `SEEDED_GRANTED_GPS`).
 - Implementer verification: `ADR-019` ×8; grep `exact gps|exact coordinates` → ADR-004, ADR-013, ADR-019 rows only (history / superseded clause); old phrases → 0; ADR-004/013 prefix-identical vs HEAD; whole T-6 diff +8/−7.
 - Evidence re-run (Leader, inline): VERIFIED — same grep; old phrases 0; node prefix check ADR-004 `true`, ADR-013 `true`.
-- spawns: implementer 23 calls, 85,017 tokens, ended complete; reviewer — not reported at write time.
+- spawns: implementer 23 calls, 85,017 tokens, ended complete; reviewer 27 calls, 87,998 tokens, ended complete.
 - **Reviewer `opus`: PASS** — whole T-6 diff meets every Scope item; both Disclosure-set paragraphs, §8 consent view, QA-1/QA-2 (backed by the by-value absence checks in `pii-boundary.spec.ts`), ADR-019 contents, ADR-004/013 append-only; the three fixes true against their sources; only `Admin` named as exact reader; every other GPS mention in the TRD read — none claims public exact GPS.
 - **ADVISORY (recorded, not dispatched):** A1 bare "(R-3; …)" and "Deploy order (R-4)" in ADR-019 mean design §9 R-3/R-4 but could be misread as proposal R-3/R-4 after "(proposal R-2; …)" — suggest "design R-3/R-4". A2 fixed centres also live in `actors.service.spec.ts`, `role-aware.serializer.spec.ts`, `consent-public.e2e.spec.ts`, `frontend/lib/geo/public-gps.test.ts`; the sentence names two files without claiming exhaustiveness. A3 "all three public reads" = the three that carry `gps` (`/metrics` has none, P-12).
 - Consumers re-checked (Implementer, attempt 1): root/backend/frontend `CLAUDE.md`/`AGENTS.md` → 0 GPS hits, no edit needed.
