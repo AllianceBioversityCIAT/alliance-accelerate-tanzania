@@ -44,6 +44,8 @@ export default function ProfileMarketActivity({ actor }: ProfileMarketActivityPr
   const cropEntries = actor.crops
     .map((slug) => CROPS.find((c) => c.slug === slug))
     .filter(Boolean) as typeof CROPS;
+  // Optional on the list shape; trimmed so whitespace-only counts as empty.
+  const otherCrops = actor.otherCrops?.trim();
 
   return (
     <section aria-labelledby="profile-market-heading" className="mb-6">
@@ -54,7 +56,7 @@ export default function ProfileMarketActivity({ actor }: ProfileMarketActivityPr
         Market Activity
       </h2>
 
-      {cropEntries.length > 0 ? (
+      {cropEntries.length > 0 && (
         <div className="flex flex-wrap gap-2" aria-label="Crops">
           {cropEntries.map((crop) => {
             const textClass   = CROP_TEXT_CLASS[crop.tokenClass]   ?? 'text-muted';
@@ -69,7 +71,17 @@ export default function ProfileMarketActivity({ actor }: ProfileMarketActivityPr
             );
           })}
         </div>
-      ) : (
+      )}
+
+      {/* Other crops, after the chips (FR-4); label and value in separate spans */}
+      {otherCrops && (
+        <p className={`text-sm ${cropEntries.length > 0 ? 'mt-3' : ''}`}>
+          <span className="text-muted">Other crops:</span>{' '}
+          <span className="font-semibold text-fg">{otherCrops}</span>
+        </p>
+      )}
+
+      {cropEntries.length === 0 && !otherCrops && (
         <p className="text-sm text-muted">No crops listed.</p>
       )}
     </section>

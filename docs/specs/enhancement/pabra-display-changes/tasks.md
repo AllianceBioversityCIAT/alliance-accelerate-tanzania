@@ -24,7 +24,7 @@ T-1 is parallel-safe with everything. All other backend tasks share `role-aware.
 
 ## Tasks
 
-- [ ] T-1 Show other crops under the main crops on the profile  (deps: none)
+- [x] T-1 Show other crops under the main crops on the profile  (deps: none)
       Scope: `ProfileMarketActivity.tsx`: after the chip group, render "Other crops: <otherCrops>" when non-empty. Show "No crops listed." only when both chips and other crops are empty. `ProfileContact.tsx`: remove the "Other Crops" card. The "Profile" section keeps "Sex". Tests in `ProfileView.test.tsx` (and/or a new `ProfileMarketActivity.test.tsx`): 4.1 order (other crops line after the last chip in document order, inside the Market Activity region), 4.2 none, 4.3 only other crops (no "No crops listed."), 4.4 "Other crops" appears exactly once on the full profile.
       Design route: existing components and tokens, no new direction · platform: web.
       Traces: FR-4 (4.1 incl. AND IT MUST, 4.2 incl. BUT, 4.3, 4.4); design §5.3
@@ -38,7 +38,7 @@ T-1 is parallel-safe with everything. All other backend tasks share `role-aware.
       Skills: vercel-react-best-practices, tailwind-design-system, react-doctor.
       Done when: Verify green; the three falsifiers run and red (quoted in `execution.md`); evidence sentence: "Built with existing profile components and §7 tokens; no new visual element."
 
-- [ ] T-2 Collect the website on every intake path (backend, admin output only)  (deps: none)
+- [~] T-2 Collect the website on every intake path (backend, admin output only)  (deps: none)
       Scope: Prisma: `website String? @db.VarChar(255)` and the additive migration `add_actor_website` (inspect the emitted SQL: one `ADD COLUMN`, nothing else; `backend/CLAUDE.md` runbook). New `backend/src/common/website.ts` (`toStoredWebsite`, the 8-step rule of design §4) with its class-validator decorator and `@Transform`. `actor-create.dto.ts` and `registration-create.dto.ts`: add `website?` (the admin DTOs inherit, P-18). `actors-admin.service.ts`: add `website` to `SCALAR_FIELDS` (P-16). Template: add the "Website" column after "Position", `TEMPLATE_VERSION` → `v7`, `npm run generate:template`, commit the asset (DD-7). `actor-import.service.ts`: parse "Website" through `toStoredWebsite`, with a row error naming the column. `admin-actor.serializer.ts` and `admin-registration.serializer.ts`: add `website`. `actor-audit.service.ts`: `website` in snapshot and diff. `registrations.service.ts:274`: store `website`. `RegistrationApprovalPayload` (`:370`) gains `website?`, and approval (`:987`) copies it. **Do not touch** `role-aware.serializer.ts` or `pii-consent.policy.ts` (publication is T-5).
       Backend route: `nestjs-expert`, `api-design-principles` · test-first (`tdd`) for `website.ts`.
       Traces: FR-1 (1.1, 1.2, 1.3 incl. BUT and AND IT MUST, 1.4, 1.5, 1.6), NFR-2, NFR-4 (v7 part); design §2, §3, §4 rows website/DTOs/actors-admin/template/import/serializers/audit/registrations, DD-1, DD-7, P-13, P-16, P-18, P-19

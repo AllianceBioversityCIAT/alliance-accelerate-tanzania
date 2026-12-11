@@ -9,9 +9,10 @@
 //   Contact — contact person, position, phone, email, market location.
 //             These five are CONTACT_BLOCK_FIELDS: detail-only, never on the
 //             list endpoint, map, or dashboard (FR-9).
-//   Profile — sex, other crops.
-//             These sit next to the Contact section in the UI but are NOT
-//             CONTACT_BLOCK_FIELDS members — they ship on the list set (A-1,
+//   Profile — sex (other crops now render under the crop chips in
+//             ProfileMarketActivity, FR-4).
+//             Sex sits next to the Contact section in the UI but is NOT a
+//             CONTACT_BLOCK_FIELDS member — it ships on the list set (A-1,
 //             requirements.md glossary). Do not
 //             "harmonise" them into the Contact section's field set.
 //
@@ -105,7 +106,7 @@ export default function ProfileContact({ actor }: ProfileContactProps) {
         </dl>
       </section>
 
-      {/* Profile — sex, other crops: list-set members, NOT the contact block */}
+      {/* Profile — sex: a list-set member, NOT the contact block */}
       <section aria-labelledby="profile-details-heading" className="mb-6">
         <h2
           id="profile-details-heading"
@@ -121,15 +122,6 @@ export default function ProfileContact({ actor }: ProfileContactProps) {
             </dt>
             <dd className="text-sm font-semibold text-fg">
               {actor.sex ?? '—'}
-            </dd>
-          </div>
-
-          <div className="rounded-md border border-border bg-surface-alt px-4 py-3">
-            <dt className="mb-0.5 text-xs font-medium uppercase tracking-wide text-muted">
-              Other Crops
-            </dt>
-            <dd className="text-sm font-semibold text-fg">
-              {actor.otherCrops ?? '—'}
             </dd>
           </div>
         </dl>
