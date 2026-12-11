@@ -34,16 +34,17 @@ import {
   AFRICA_BOUNDS,
   OSM_TILE_URL,
   OSM_ATTRIBUTION,
+  PUBLIC_MAP_MAX_ZOOM,
+  ACTOR_ZOOM,
+  FIT_MAX_ZOOM,
 } from './map-constants';
 import { countryBounds } from '@/lib/content/countries';
+import { spreadSharedPoints } from '@/lib/geo/public-gps';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
-// Closest zoom the fit-to-actors view will pick (a lone actor must not zoom to street level).
-const FIT_MAX_ZOOM = 10;
+// FIT_MAX_ZOOM / ACTOR_ZOOM / PUBLIC_MAP_MAX_ZOOM live in ./map-constants.
 const FIT_PADDING: L.PointExpression = [40, 40];
-// Zoom level used when flying to a single actor.
-const ACTOR_ZOOM = 11;
 
 // ── Marker helpers ────────────────────────────────────────────────────────────
 
@@ -170,6 +171,8 @@ export default function LeafletMap({
       // tuples here rather than loosen the shared module's contract.
       maxBounds: AFRICA_BOUNDS.map((corner) => [...corner]) as L.LatLngBoundsExpression,
       maxBoundsViscosity: 0.85,
+      // Public points are approximate (cell centres): never resolve buildings.
+      maxZoom: PUBLIC_MAP_MAX_ZOOM,
     });
     map.fitBounds(AFRICA_BOUNDS.map((corner) => [...corner]) as L.LatLngBoundsExpression);
 
@@ -216,11 +219,16 @@ export default function LeafletMap({
     group.clearLayers();
     markerMapRef.current.clear();
 
+    // Actors sharing an approximate point are fanned out inside their cell so
+    // each stays selectable (FR-4); framing (fitBounds) keeps using `gps`.
+    const displayPositions = spreadSharedPoints(actors);
+
     // Add one marker per actor that has valid GPS data.
     actors
       .filter((a) => a.gps != null)
       .forEach((actor) => {
-        const latlng: L.LatLngExpression = [actor.gps!.lat, actor.gps!.long];
+        const position = displayPositions.get(actor.id) ?? actor.gps!;
+        const latlng: L.LatLngExpression = [position.lat, position.long];
 
         const marker = L.marker(latlng, {
           icon:  buildDivIcon(actor),

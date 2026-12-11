@@ -932,7 +932,7 @@ describe('Admin actors e2e (HTTP + in-memory Prisma)', () => {
       }
     });
 
-    it('exposes exact { lat, long } GPS for GRANTED actors only', async () => {
+    it('exposes approximate { lat, long } GPS for GRANTED actors only', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/v1/actors')
         .expect(200);

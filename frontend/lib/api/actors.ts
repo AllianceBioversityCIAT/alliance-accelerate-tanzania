@@ -62,6 +62,7 @@ export interface PublicActorListItem {
   additionalTraderTypes: PublicActorListItem['traderType'][];
   capacityTons?: number | null;
   crops: ('sorghum' | 'common_bean' | 'groundnut')[];
+  // Approximate (the 0.1° cell centre), never the stored point.
   gps?: { lat: number; long: number } | null;
   // Required and `| null` here, mirroring the backend's
   // `PublicActorListItem` exactly (role-aware.serializer.ts §FR-1: the field

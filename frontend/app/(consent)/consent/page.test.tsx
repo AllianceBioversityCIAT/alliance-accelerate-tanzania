@@ -213,7 +213,7 @@ describe('dead-end (FR-11)', () => {
 });
 
 describe('ready state (FR-9)', () => {
-  it('shows the public record with em-dash for empty values and GPS, and offers no edit', async () => {
+  it('shows the public record with em-dash for empty values and no coordinates, and offers no edit', async () => {
     await renderReady();
 
     const preview = screen.getByRole('heading', { name: 'Information that will be published' })
@@ -222,7 +222,10 @@ describe('ready state (FR-9)', () => {
     expect(within(dl).getByText('Amina Juma')).toBeInTheDocument();
     expect(within(dl).getByText('+255700000000')).toBeInTheDocument();
     expect(within(dl).getByText('amina@kilimo.example')).toBeInTheDocument();
-    expect(within(dl).getByText('3.3869° S, 36.6830° E')).toBeInTheDocument();
+    // Non-null gps in the fixture, yet no coordinate row or text is shown (2.2).
+    expect(VIEW.record.gps).not.toBeNull();
+    expect(within(dl).queryByText('Coordinates')).not.toBeInTheDocument();
+    expect(dl.textContent).not.toMatch(/°/);
     expect(within(dl).getByText('Sorghum, Groundnut')).toBeInTheDocument();
     expect(within(dl).getAllByText('—').length).toBeGreaterThanOrEqual(3);
     // No input lives in the preview.

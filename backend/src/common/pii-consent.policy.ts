@@ -10,10 +10,13 @@
  *
  * PROVISIONAL — legal-ratifiable defaults (OQ-4/OQ-5): the exact field sets
  * below ({@link PUBLICLY_DISCLOSED_FIELDS}, {@link CONTACT_BLOCK_FIELDS},
- * {@link NEVER_PUBLIC_FIELDS}) and the "consent = GRANTED gates exact GPS"
- * rule are working defaults pending legal sign-off. When legal revises which
- * fields are disclosed, or chooses a coarsened-GPS scheme instead of hard
- * exclusion (DD-3), edit ONLY this file.
+ * {@link NEVER_PUBLIC_FIELDS}) and the "consent = GRANTED gates the public GPS
+ * point" rule are working defaults pending legal sign-off. When legal revises
+ * which fields are disclosed, or changes the public GPS scheme (DD-3), edit
+ * ONLY this file. The public GPS point is currently the CENTRE of a
+ * {@link PUBLIC_GPS_CELL_DEGREES} cell, never the stored point
+ * (`enhancement/approximate-public-gps`); changing the granularity is one
+ * edit to that constant.
  *
  * Design refs: design.md §5 (public projection), §7.1 (the four-constant
  * table), §10 (DD-1/DD-2/DD-3/DD-5). Requirements: FR-1 (detail disclosure),
@@ -61,9 +64,9 @@ export type PiiField = (typeof PII_ALLOWLIST)[number];
  *
  * This is deliberately narrower than FR-1's whole published field set, which
  * is not verbatim implementable as a field-name array: FR-1 also names
- * *"exact GPS"*, which is not a response field name (`gps: {lat, long}`,
- * computed by {@link publicGps}, not this constant) and `crops`, a relation
- * array rather than a scalar column.
+ * the actor's location, which is not a response field name (`gps: {lat, long}`,
+ * the approximate point computed by {@link publicGps}, not this constant) and
+ * `crops`, a relation array rather than a scalar column.
  *
  * A rule phrased instead as an edit to the retired {@link PII_ALLOWLIST}
  * ("the old allowlist, minus `technicalSupport`, plus `contactPerson`") has
@@ -193,6 +196,24 @@ export const NEVER_PUBLIC_FIELDS = [
 export type NeverPublicField = (typeof NEVER_PUBLIC_FIELDS)[number];
 
 /**
+ * Side of the public GPS grid cell, in degrees (PABRA OQ-1).
+ *
+ * The ONE backend definition of the cell size (NFR-2/NFR-5). Public reads
+ * never carry the stored point: {@link publicGps} returns the centre of the
+ * cell of this size that contains it, so changing the granularity is a
+ * one-value edit here (plus its frontend mirror,
+ * `frontend/lib/geo/public-gps.ts`, which cannot import backend code; a
+ * parity test holds the two equal).
+ *
+ * **Constraint (DD-2):** the value must be a whole, EVEN number of 10⁻⁷
+ * degrees (the stored precision of `Decimal(10,7)`), so that both the cell
+ * edges and the cell centres fall on integer units and the arithmetic in
+ * {@link publicGps} stays exact. `pii-consent.policy.spec.ts` asserts this,
+ * so a future edit cannot break it silently.
+ */
+export const PUBLIC_GPS_CELL_DEGREES = 0.1;
+
+/**
  * Minimal shape this policy reads off an Actor. Accepts the Prisma entity (and
  * any superset) without coupling to the full generated type, so it is callable
  * from pure unit tests with a plain object.
@@ -207,20 +228,30 @@ export interface ConsentBearer {
  * Whether an actor may appear in public results at all (FR-4).
  *
  * v1 rule (DD-3, PROVISIONAL): only `GRANTED` is public; `DENIED` and `UNKNOWN`
- * are excluded. Legal may later choose a coarsened-GPS alternative — that change
- * is isolated to {@link publicGps}; this gate stays the consent test.
+ * are excluded. How precisely a public actor's location is shown is a separate
+ * decision, isolated to {@link publicGps} (cell centre, not the stored point);
+ * this gate stays the consent test.
  */
 export function isPublic(actor: ConsentBearer): boolean {
   return actor.consentStatus === ConsentStatus.GRANTED;
 }
 
 /**
- * Exact public GPS for an actor, or `null` (FR-5/DD-3).
+ * Approximate public GPS for an actor, or `null` (FR-5/DD-3,
+ * `enhancement/approximate-public-gps` FR-1).
  *
  * Returns `{ lat, long }` ONLY when {@link isPublic} (consent GRANTED) AND both
- * coordinates are present; otherwise `null`. Prisma `Decimal` (or numeric
- * string) is converted to a finite `number` safely — a non-finite conversion
- * yields `null` rather than leaking `NaN`.
+ * coordinates are present; otherwise `null`. The pair returned is NEVER the
+ * stored point: it is the CENTRE of the {@link PUBLIC_GPS_CELL_DEGREES} grid
+ * cell that contains it (cells are half-open: lower edge included, upper edge
+ * excluded). The function takes the stored point and the cell size as its only
+ * inputs — no secret, no randomness, no per-request state — so repeated reads
+ * are identical and cannot be averaged back to the stored point (NFR-1). It is
+ * the single producer of public `gps` (NFR-2): list, detail and the consent
+ * preview all reach it through the role-aware serializer.
+ *
+ * Prisma `Decimal` (or numeric string) is converted to a finite `number`
+ * safely — a non-finite conversion yields `null` rather than leaking `NaN`.
  *
  * Altitude and accuracy are intentionally NOT surfaced (design.md §5).
  */
@@ -233,7 +264,31 @@ export function publicGps(
   const long = toFiniteNumber(actor.gpsLongitude);
   if (lat === null || long === null) return null;
 
-  return { lat, long };
+  return { lat: toCellCentre(lat), long: toCellCentre(long) };
+}
+
+/** Stored coordinate precision: `Decimal(10,7)`, i.e. 10⁻⁷ degrees per unit. */
+const GPS_UNITS_PER_DEGREE = 1e7;
+
+// @akili-spec enhancement/approximate-public-gps
+/**
+ * Centre of the grid cell containing a coordinate, in exact integer arithmetic
+ * (DD-2). The coordinate is rounded to whole 10⁻⁷-degree units (its stored
+ * precision), the cell index is the FLOOR of `units ÷ cellUnits`, and the
+ * centre is `(index × cellUnits + cellUnits ÷ 2) ÷ 10⁷`.
+ *
+ * Why not `Math.floor(x / PUBLIC_GPS_CELL_DEGREES)`: dividing floats by 0.1
+ * lands some edge values one cell too low (36.3 → cell 362, 39.9 → cell 398,
+ * not 363 and 399). Integer floor division is exact for negatives and for
+ * points on an edge; the final division of two exactly-representable integers
+ * yields the shortest decimal (e.g. -6.85), so no float noise reaches the wire.
+ * The constant's whole-and-even-units constraint is asserted in the spec.
+ */
+function toCellCentre(degrees: number): number {
+  const cellUnits = Math.round(PUBLIC_GPS_CELL_DEGREES * GPS_UNITS_PER_DEGREE);
+  const units = Math.round(degrees * GPS_UNITS_PER_DEGREE);
+  const cellIndex = Math.floor(units / cellUnits);
+  return (cellIndex * cellUnits + cellUnits / 2) / GPS_UNITS_PER_DEGREE;
 }
 
 /**

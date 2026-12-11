@@ -70,7 +70,8 @@ const fullActor = (
   email: 'contact@mbeyaseed.co.tz',
   // Never-public (T-6/FR-3) — must never surface on any public path:
   technicalSupport: 'Cleaning and grading equipment',
-  // GPS — exact, altitude/accuracy must never surface:
+  // GPS — the STORED point (public output is its cell centre, never this);
+  // altitude/accuracy must never surface:
   gpsLatitude: new Prisma.Decimal('-8.9094000'),
   gpsLongitude: new Prisma.Decimal('33.4607000'),
   gpsAltitude: new Prisma.Decimal('1700.00'),
@@ -194,10 +195,12 @@ describe('toPublicListItem / toPublicDetail — PII boundary (FR-1/FR-9)', () =>
 });
 
 describe('toPublicListItem — consent-gated GPS (FR-5/DD-3)', () => {
-  it('includes exact gps {lat,long} ONLY when consent is GRANTED', () => {
+  it('includes gps {lat,long} as the CELL CENTRE of the stored point, ONLY when consent is GRANTED (FR-1)', () => {
+    // Stored (-8.9094, 33.4607) -> centre of its 0.1-degree cell (-8.95, 33.45).
+    // Literal on purpose: the stored value must never reach the wire.
     expect(
       toPublicListItem(fullActor({ consentStatus: ConsentStatus.GRANTED })).gps,
-    ).toEqual({ lat: -8.9094, long: 33.4607 });
+    ).toEqual({ lat: -8.95, long: 33.45 });
   });
 
   it('returns gps: null for UNKNOWN and DENIED even with GPS populated', () => {
@@ -209,7 +212,7 @@ describe('toPublicListItem — consent-gated GPS (FR-5/DD-3)', () => {
     ).toBeNull();
   });
 
-  it('a non-granted actor with all PII populated leaks neither the contact block nor exact GPS', () => {
+  it('a non-granted actor with all PII populated leaks neither the contact block nor any GPS point', () => {
     expect(CONTACT_BLOCK_FIELDS.length).toBeGreaterThan(0);
     const projected = toPublicListItem(
       fullActor({ consentStatus: ConsentStatus.DENIED }),

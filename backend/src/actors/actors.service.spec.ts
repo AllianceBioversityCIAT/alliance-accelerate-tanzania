@@ -336,14 +336,15 @@ describe('ActorsService (mocked Prisma)', () => {
       for (const key of FORBIDDEN_KEYS) {
         expect(item).not.toHaveProperty(key);
       }
-      // Public projection is intact: crops mapped to names, GRANTED gps present.
+      // Public projection is intact: crops mapped to names, GRANTED gps present
+      // as the centre of its cell (stored -3.3869, 36.683 never reaches the list).
       expect(item).toMatchObject({
         id: 'actor-1',
         traderName: 'Meru Agro-Processing & Seeds',
         region: 'Arusha',
         traderType: 'seed_company',
         crops: ['sorghum', 'common_bean'],
-        gps: { lat: -3.3869, long: 36.683 },
+        gps: { lat: -3.35, long: 36.65 },
       });
     });
 
@@ -378,7 +379,8 @@ describe('ActorsService (mocked Prisma)', () => {
       for (const key of FORBIDDEN_KEYS) {
         expect(actor).not.toHaveProperty(key);
       }
-      expect(actor).toMatchObject({ id: 'actor-1', gps: { lat: -3.3869, long: 36.683 } });
+      // Cell centre of the stored (-3.3869, 36.683) — never the stored point.
+      expect(actor).toMatchObject({ id: 'actor-1', gps: { lat: -3.35, long: 36.65 } });
     });
 
     it('carries the FULL contact block by value for a GRANTED id (FR-1)', async () => {
