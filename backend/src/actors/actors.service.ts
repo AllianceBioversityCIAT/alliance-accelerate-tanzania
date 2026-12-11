@@ -53,10 +53,13 @@ const DEFAULT_PAGE_SIZE = 20;
  */
 const MAX_PAGE_SIZE = 500;
 
-/** The `crops.crop` include reused by both reads so names resolve in the serializer. */
+/**
+ * The `crops.crop` include reused by both reads so names resolve in the
+ * serializer. It deliberately does NOT load `additionalTypes`: no public
+ * projection reads them (`pabra-display-changes` FR-3, DD-3).
+ */
 const CROPS_INCLUDE = {
   crops: { include: { crop: true } },
-  additionalTypes: true,
 } satisfies Prisma.ActorInclude;
 
 @Injectable()
@@ -82,16 +85,12 @@ export class ActorsService {
     // case-insensitive (no `mode: 'insensitive'` — unsupported on MySQL).
     const term = query.search?.trim();
 
-    // Main type OR among the additional types; AND-nested so it never clobbers the search OR.
+    // Main type ONLY — an additional type is admin-only data and never matches a
+    // public role (`pabra-display-changes` FR-3 3.2; the admin filter keeps
+    // matching both, `admin-actor-where.util.ts`). AND-nested so it can sit
+    // beside the search OR below without clobbering it.
     const roleFilter: Prisma.ActorWhereInput[] = query.role
-      ? [
-          {
-            OR: [
-              { traderType: query.role },
-              { additionalTypes: { some: { traderType: query.role } } },
-            ],
-          },
-        ]
+      ? [{ traderType: query.role }]
       : [];
 
     const countryCodes = term ? countryCodesMatching(term) : [];

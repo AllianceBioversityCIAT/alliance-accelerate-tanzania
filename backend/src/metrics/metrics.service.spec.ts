@@ -141,7 +141,13 @@ describe('MetricsService (mocked Prisma)', () => {
     expect(metrics.actorTypes).toBe(2);
   });
 
-  it('actorTypes counts the union of main and additional types of GRANTED actors', async () => {
+  // `pabra-display-changes` FR-3 Scenario 3.3 — `actorTypes` is the distinct
+  // MAIN types of GRANTED actors and nothing else. The fixture carries main
+  // types {seed_company, ngo} AND additional types {ngo, cooperative, offtaker}:
+  // a union of the two would be 4, main only is 2. `actorAdditionalType` is
+  // wired to return them, so the relation is available to be read and the
+  // service must choose not to.
+  it('R4 metrics never reads additional types: actorTypes is the distinct main types only (3.3)', async () => {
     setup({
       actorsMapped: 30,
       regions: ['Arusha'],
@@ -152,9 +158,25 @@ describe('MetricsService (mocked Prisma)', () => {
 
     const metrics = await service.getMetrics();
 
-    expect(metrics.actorTypes).toBe(4);
-    const call = prisma.actorAdditionalType.groupBy.mock.calls[0][0];
-    expect(call.where.actor.consentStatus).toBe(ConsentStatus.GRANTED);
+    expect(prisma.actorAdditionalType.groupBy).not.toHaveBeenCalled();
+    expect(metrics.actorTypes).toBe(2);
+  });
+
+  // The scenario's own shape: ONE actor, main type `seed_company`, additional
+  // type `ngo` — the count is 1, and `ngo` is not counted.
+  it('R4 one actor with an additional type counts as one actor type (3.3)', async () => {
+    setup({
+      actorsMapped: 1,
+      regions: ['Arusha'],
+      traderTypes: ['seed_company'],
+      additionalTypes: ['ngo'],
+      perCrop: { sorghum: 0, common_bean: 0, groundnut: 0 },
+    });
+
+    const metrics = await service.getMetrics();
+
+    expect(prisma.actorAdditionalType.groupBy).not.toHaveBeenCalled();
+    expect(metrics.actorTypes).toBe(1);
   });
 
   it('returns the exact Metrics shape (field-for-field with the frontend contract)', async () => {

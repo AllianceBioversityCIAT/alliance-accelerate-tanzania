@@ -323,6 +323,23 @@ function buildPrismaMock(initialActors: Record<string, unknown>[]) {
     if (where.region && actor.region !== where.region) return false;
     if (where.traderType && actor.traderType !== where.traderType) return false;
 
+    // The admin type filter nests `{ OR: [{ traderType }, { additionalTypes:
+    // { some: { traderType } } }] }` in `AND` (`buildAdminActorWhere`): the main
+    // type OR an additional one. Evaluated here so the admin regression below
+    // (`pabra-display-changes` FR-3 3.5) proves the actor is really returned.
+    for (const clause of where.AND ?? []) {
+      const alternatives: Record<string, any>[] = clause.OR ?? [clause];
+      const additional = additionalTypeRows
+        .filter((row) => row.actorId === actor.id)
+        .map((row) => row.traderType);
+      const hit = alternatives.some((alt) =>
+        alt.traderType !== undefined
+          ? actor.traderType === alt.traderType
+          : additional.includes(alt.additionalTypes?.some?.traderType),
+      );
+      if (!hit) return false;
+    }
+
     if (where.id?.in && Array.isArray(where.id.in)) {
       if (!where.id.in.includes(actor.id)) return false;
     }
@@ -1741,6 +1758,39 @@ describe('Admin actors CRUD e2e (HTTP + in-memory Prisma)', () => {
         .expect(400);
       const fields = (res.body.details ?? []).map((d: { field: string }) => d.field);
       expect(fields).toContain('additionalTraderTypes');
+    });
+
+    // `pabra-display-changes` FR-3 Scenario 3.5 — hiding additional types from
+    // the PUBLIC must leave the admin surface exactly as it was. The actor is a
+    // `seed_company` that also holds `ngo`: the admin list filtered by `ngo`
+    // still returns it (main OR additional), and the admin read still carries
+    // `additionalTraderTypes`. Only the public filter and projections moved.
+    it('R4 admin regression: the admin list filtered by an additional type still returns the actor, and the admin read still has additionalTraderTypes (3.5)', async () => {
+      const created = await request(app.getHttpServer())
+        .post('/api/v1/admin/actors')
+        .set(admin)
+        .send({ ...validCreatePayload(), additionalTraderTypes: ['ngo'] })
+        .expect(201);
+      const id = created.body.id;
+      expect(created.body.traderType).toBe('seed_company');
+
+      const byAdditional = await request(app.getHttpServer())
+        .get('/api/v1/admin/actors?traderType=ngo')
+        .set(admin)
+        .expect(200);
+      expect(byAdditional.body.data.map((a: { id: string }) => a.id)).toContain(id);
+
+      const byMain = await request(app.getHttpServer())
+        .get('/api/v1/admin/actors?traderType=seed_company')
+        .set(admin)
+        .expect(200);
+      expect(byMain.body.data.map((a: { id: string }) => a.id)).toContain(id);
+
+      const read = await request(app.getHttpServer())
+        .get(`/api/v1/admin/actors/${id}`)
+        .set(admin)
+        .expect(200);
+      expect(read.body.additionalTraderTypes).toEqual(['ngo']);
     });
   });
 

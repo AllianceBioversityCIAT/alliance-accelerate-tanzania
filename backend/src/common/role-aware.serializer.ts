@@ -21,7 +21,7 @@
 
 import { Prisma } from '@prisma/client';
 import { ConsentBearer, publicGps } from './pii-consent.policy';
-import { AdditionalTypeLink, mapAdditionalTypes } from './additional-types';
+import { AdditionalTypeLink } from './additional-types';
 
 /**
  * T-7/design.md §6 — the LIST set: what `GET /api/v1/actors` returns, and
@@ -37,8 +37,6 @@ export interface PublicActorListItem {
   region: string;
   district: string | null;
   traderType: string;
-  /** Extra actor types beyond the main one; `[]` when none. Not PII. */
-  additionalTraderTypes: string[];
   capacityTons: number | null;
   crops: string[];
   gps: { lat: number; long: number } | null;
@@ -71,8 +69,11 @@ export interface PublicActorDetail extends PublicActorListItem {
  *
  * `traderId`, `technicalSupport`, `gpsAltitude`, and `gpsAccuracy` are
  * accepted on input and read by NEITHER projection (design.md DD-3,
- * `NEVER_PUBLIC_FIELDS` in `pii-consent.policy.ts`). Every other field below
- * is read by at least one of {@link toPublicListItem} / {@link toPublicDetail}.
+ * `NEVER_PUBLIC_FIELDS` in `pii-consent.policy.ts`), and neither is
+ * `additionalTypes` — admin-only data since `pabra-display-changes` FR-3 (it
+ * is accepted so a row loaded with the relation stays a valid input, and
+ * provably dropped). Every other field below is read by at least one of
+ * {@link toPublicListItem} / {@link toPublicDetail}.
  */
 export interface SerializableActor extends ConsentBearer {
   // Read by BOTH projections (the list set).
@@ -84,7 +85,6 @@ export interface SerializableActor extends ConsentBearer {
   traderType: string;
   capacityTons?: Prisma.Decimal | number | string | null;
   crops?: SerializableCropLink[] | null;
-  additionalTypes?: AdditionalTypeLink[] | null;
   sex?: string | null;
   otherCrops?: string | null;
 
@@ -102,6 +102,11 @@ export interface SerializableActor extends ConsentBearer {
   technicalSupport?: string | null;
   gpsAltitude?: Prisma.Decimal | number | string | null;
   gpsAccuracy?: Prisma.Decimal | number | string | null;
+
+  // Admin-only (`pabra-display-changes` FR-3, DD-3) — the actor's additional
+  // types. Accepted on input, emitted by neither projection; the admin
+  // projection (`admin-actor.serializer.ts`) is their only exit.
+  additionalTypes?: AdditionalTypeLink[] | null;
 }
 
 /** A crop relation row, or an already-mapped crop name. */
@@ -129,7 +134,6 @@ export function toPublicListItem(
     region: actor.region,
     district: actor.district ?? null,
     traderType: actor.traderType,
-    additionalTraderTypes: mapAdditionalTypes(actor.additionalTypes),
     capacityTons: toNullableNumber(actor.capacityTons),
     crops: mapCrops(actor.crops),
     gps: publicGps(actor),
@@ -159,7 +163,6 @@ export function toPublicDetail(actor: SerializableActor): PublicActorDetail {
     region: listItem.region,
     district: listItem.district,
     traderType: listItem.traderType,
-    additionalTraderTypes: listItem.additionalTraderTypes,
     capacityTons: listItem.capacityTons,
     crops: listItem.crops,
     gps: listItem.gps,

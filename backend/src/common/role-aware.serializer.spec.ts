@@ -89,7 +89,6 @@ describe('toPublicListItem / toPublicDetail — PII boundary (FR-1/FR-9)', () =>
     const result = toPublicListItem(fullActor());
     expect(Object.keys(result).sort()).toEqual(
       [
-        'additionalTraderTypes',
         'capacityTons',
         'country',
         'crops',
@@ -109,7 +108,6 @@ describe('toPublicListItem / toPublicDetail — PII boundary (FR-1/FR-9)', () =>
     const result = toPublicDetail(fullActor());
     expect(Object.keys(result).sort()).toEqual(
       [
-        'additionalTraderTypes',
         'capacityTons',
         'contactPerson',
         'country',
@@ -136,13 +134,26 @@ describe('toPublicListItem / toPublicDetail — PII boundary (FR-1/FR-9)', () =>
     expect(toPublicDetail(actor).country).toBe('KE');
   });
 
-  it('emits additionalTraderTypes sorted in taxonomy order, [] when absent (list and detail)', () => {
+  // `pabra-display-changes` FR-3 Scenario 3.1 — additional types are admin-only
+  // data. The projections ACCEPT the relation (a Prisma row loaded with it is
+  // a valid input) and must not emit it: not the key, not the codes, whether
+  // the actor holds some or none.
+  it('R4 public list item and detail drop additionalTraderTypes, by key and by value (3.1)', () => {
     const actor = fullActor({
       additionalTypes: [{ traderType: 'offtaker' }, { traderType: 'cooperative' }],
     });
-    expect(toPublicListItem(actor).additionalTraderTypes).toEqual(['cooperative', 'offtaker']);
-    expect(toPublicDetail(actor).additionalTraderTypes).toEqual(['cooperative', 'offtaker']);
-    expect(toPublicListItem(fullActor()).additionalTraderTypes).toEqual([]);
+    for (const projected of [
+      toPublicListItem(actor),
+      toPublicDetail(actor),
+      toPublicListItem(fullActor()),
+      toPublicDetail(fullActor()),
+    ]) {
+      expect(projected).not.toHaveProperty('additionalTraderTypes');
+      expect(projected).not.toHaveProperty('additionalTypes');
+    }
+    // By value: the `offtaker`/`cooperative` codes appear nowhere in either output.
+    expect(JSON.stringify(toPublicListItem(actor))).not.toMatch(/offtaker|cooperative/);
+    expect(JSON.stringify(toPublicDetail(actor))).not.toMatch(/offtaker|cooperative/);
   });
 
   it('toPublicListItem never carries a contact-block field (FR-9, by key)', () => {
