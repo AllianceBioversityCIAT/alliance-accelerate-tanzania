@@ -38,6 +38,7 @@ function fixtureActor(overrides: Partial<AdminActor> = {}): AdminActor {
     sex: 'M',
     position: 'Director',
     marketLocation: 'Arusha Central Market',
+    website: null,
     capacityTons: 1850,
     otherCrops: null,
     technicalSupport: 'Needs cold storage',
@@ -133,6 +134,9 @@ describe('ActorAuditService', () => {
         consentStatus: actor.consentStatus,
         crops: actor.crops,
       });
+
+      // pabra-display-changes T-2 — the snapshot carries the website key (null here).
+      expect(changes.values).toHaveProperty('website', null);
 
       // Decimal fields must be strings (design §2).
       expect(changes.values.capacityTons).toBe('1850');
@@ -244,6 +248,42 @@ describe('ActorAuditService', () => {
         from: '+255700000000',
         to: '+255711111111',
       });
+    });
+
+    // pabra-display-changes T-2 (FR-1, Scenario 1.1) — "the admin detail and the
+    // audit log show it". An update that changes ONLY the website must still
+    // write a row (before this field joined AUDITABLE_FIELDS it would write none).
+    it('writes a diff row when only the website changes, and records its from/to', async () => {
+      const tx = mockTx();
+      const before = fixtureActor({ website: null });
+      const after = fixtureActor({ website: 'https://seeds.example.org/' });
+      tx.actorAuditLog.create = jest.fn().mockResolvedValue({ id: 'log-update-website' } as never);
+
+      await service.logUpdate(tx, before, after, acting);
+
+      expect(tx.actorAuditLog.create).toHaveBeenCalledTimes(1);
+      const changes = (
+        (tx.actorAuditLog.create as jest.Mock).mock.calls[0][0]
+          .data as Record<string, unknown>
+      ).changes as { kind: string; fields: Record<string, { from: unknown; to: unknown }> };
+      expect(changes.kind).toBe('diff');
+      expect(Object.keys(changes.fields)).toEqual(['website']);
+      expect(changes.fields.website).toEqual({ from: null, to: 'https://seeds.example.org/' });
+    });
+
+    it('records clearing a website as a diff to null', async () => {
+      const tx = mockTx();
+      const before = fixtureActor({ website: 'https://seeds.example.org/' });
+      const after = fixtureActor({ website: null });
+      tx.actorAuditLog.create = jest.fn().mockResolvedValue({ id: 'log-update-website-2' } as never);
+
+      await service.logUpdate(tx, before, after, acting);
+
+      const changes = (
+        (tx.actorAuditLog.create as jest.Mock).mock.calls[0][0]
+          .data as Record<string, unknown>
+      ).changes as { fields: Record<string, { from: unknown; to: unknown }> };
+      expect(changes.fields.website).toEqual({ from: 'https://seeds.example.org/', to: null });
     });
 
     it('writes a diff when crops change', async () => {

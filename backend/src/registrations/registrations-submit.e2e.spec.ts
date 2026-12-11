@@ -24,9 +24,11 @@
  * email, not merely "the body has exactly one key".
  *
  * Total requests this file issues against its own dedicated app instance
- * (own `RegistrationsThrottleGuard` counter, 20/60s): 6. Comfortably under
- * the limit — recount by grepping this file for `request(app.getHttpServer())`
- * before trusting this number (the convention `registrations-verify.e2e.spec.ts`
+ * (own `RegistrationsThrottleGuard` counter, 20/60s): 11 — the original 6,
+ * plus 5 from the `website` block below (two single requests and a 3-row
+ * `it.each`). Comfortably under the limit — recount before trusting this
+ * number: grep this file for `request(app.getHttpServer())` and add the rows
+ * of every `it.each` (the convention `registrations-verify.e2e.spec.ts`
  * established; rework attempt 2 found the prior count self-reported as 8
  * against a true 6 — the identical drift T-8's attempt 3 corrected once
  * already, wearing the opposite sign this time).
@@ -227,6 +229,55 @@ describe('POST /registrations (T-10)', () => {
         res.body.reference,
       );
     });
+  });
+
+  /**
+   * pabra-display-changes T-2 (FR-1, Scenarios 1.2, 1.3, 1.6) — the website on
+   * the public self-registration path, over real HTTP through the real pipe.
+   * The queued payload is what approval later copies to `Actor.website`, so it
+   * must already hold the stored form. 5 requests (the file's total is now 11).
+   */
+  describe('website (pabra-display-changes FR-1)', () => {
+    const queuedPayload = (): Record<string, unknown> =>
+      (registrationCreateSpy.mock.calls[0][0] as { data: { payload: Record<string, unknown> } }).data
+        .payload;
+
+    it('stores a bare domain in its https:// canonical form in the queued payload (Scenarios 1.2, 1.6)', async () => {
+      verifyCodeMock.mockResolvedValue({ outcome: 'MATCHED', id: 'ev-row-w1' });
+      consumeCodeMock.mockResolvedValue(true);
+
+      const res = await request(app.getHttpServer())
+        .post(SUBMIT_PATH)
+        .send({ ...validBody(), payload: { ...PAYLOAD_FIXTURE, website: 'Www.Seeds.Example.org' } });
+
+      expect(res.status).toBe(201);
+      expect(queuedPayload().website).toBe('https://www.seeds.example.org/');
+    });
+
+    it('queues null when no website is submitted', async () => {
+      verifyCodeMock.mockResolvedValue({ outcome: 'MATCHED', id: 'ev-row-w2' });
+      consumeCodeMock.mockResolvedValue(true);
+
+      const res = await request(app.getHttpServer()).post(SUBMIT_PATH).send(validBody());
+
+      expect(res.status).toBe(201);
+      expect(queuedPayload().website).toBeNull();
+    });
+
+    it.each<string>(['javascript:alert(1)@evil.com', 'mailto:a@b.org', 'https://google.com@evil.com'])(
+      'rejects %j with a field-level 400 and queues nothing (Scenario 1.3)',
+      async (website) => {
+        const res = await request(app.getHttpServer())
+          .post(SUBMIT_PATH)
+          .send({ ...validBody(), payload: { ...PAYLOAD_FIXTURE, website } });
+
+        expect(res.status).toBe(400);
+        expect(res.body.details).toEqual([
+          { field: 'payload.website', message: expect.any(String) },
+        ]);
+        expect(registrationCreateSpy).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('consent rejected (FR-3 scenario 3) — each case 400s with zero Registration rows', () => {

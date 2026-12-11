@@ -823,6 +823,7 @@ describe('RegistrationsService.submitRegistration', () => {
           position: null,
           district: null,
           marketLocation: null,
+          website: null, // pabra-display-changes FR-1: omitted → explicit null
           sex: null,
           country: 'TZ',
           region: 'Mbeya',

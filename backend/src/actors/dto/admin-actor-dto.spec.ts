@@ -307,6 +307,31 @@ describe('AdminActorUpdateDto', () => {
     expect(dto.otherCrops).toBe('Cassava');
   });
 
+  // pabra-display-changes T-2 (FR-1, P-18) — the website is declared once on
+  // `ActorCreateDto`; both admin DTOs must inherit BOTH halves of it (the
+  // normalizing @Transform and the validator), `AdminActorUpdateDto` through
+  // `PartialType`.
+  it.each<[string, new () => object]>([
+    ['AdminActorCreateDto', AdminActorCreateDto],
+    ['AdminActorUpdateDto', AdminActorUpdateDto],
+  ])('%s inherits the website transform and validator (P-18)', async (_name, DtoClass) => {
+    const ok = plainToInstance(DtoClass, { website: 'Www.Seeds.Example.org' }) as { website?: string };
+    expect(ok.website).toBe('https://www.seeds.example.org/');
+    expect(await invalidProps(ok as object)).not.toContain('website');
+
+    const bad = plainToInstance(DtoClass, { website: 'javascript:alert(1)@evil.com' });
+    expect(await invalidProps(bad)).toContain('website');
+  });
+
+  it('keeps an omitted website omitted on a partial update, and an empty one as null', async () => {
+    const omitted = plainToInstance(AdminActorUpdateDto, { traderName: 'Updated Traders Ltd' });
+    expect(omitted.website).toBeUndefined();
+
+    const cleared = plainToInstance(AdminActorUpdateDto, { website: '' });
+    expect(cleared.website).toBeNull();
+    expect(await validate(cleared)).toHaveLength(0);
+  });
+
   it('rejects an over-bound contactPerson in a partial update (inherited @MaxLength)', async () => {
     const dto = plainToInstance(AdminActorUpdateDto, {
       contactPerson: 'x'.repeat(121),

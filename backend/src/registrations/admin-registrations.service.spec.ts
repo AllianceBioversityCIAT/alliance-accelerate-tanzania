@@ -741,6 +741,9 @@ describe('AdminRegistrationsService (mocked Prisma)', () => {
           position: 'Director',
           district: 'Arusha Urban',
           marketLocation: 'Arusha Central Market',
+          // pabra-display-changes T-2 (FR-1, Scenario 1.6) — the stored form
+          // from submission; distinct from every other field.
+          website: 'https://meru-seeds.example.org/',
           sex: 'F',
           region: 'Arusha',
           gpsLatitude: -3.3869,
@@ -1020,6 +1023,7 @@ describe('AdminRegistrationsService (mocked Prisma)', () => {
             expect(result.actor.position).toBe('Director');
             expect(result.actor.district).toBe('Arusha Urban');
             expect(result.actor.marketLocation).toBe('Arusha Central Market');
+            expect(result.actor.website).toBe('https://meru-seeds.example.org/');
             expect(result.actor.sex).toBe('F');
             expect(result.actor.region).toBe('Arusha');
             expect(result.actor.gpsLatitude).toBe(-3.3869);
@@ -1031,6 +1035,37 @@ describe('AdminRegistrationsService (mocked Prisma)', () => {
         );
       },
     );
+
+    // pabra-display-changes T-2 (FR-1, Scenario 1.6) — "on approval, it is copied
+    // to the actor". The published-subset gate above covers the value landing in
+    // its own column; these two cover the absent cases.
+    describe('Scenario: the applicant website is copied on approval (pabra-display-changes FR-1 1.6)', () => {
+      it('copies payload.website onto Actor.website, in the pre-serialization create input as well', async () => {
+        const tx = buildTx();
+        wireTransaction(tx);
+
+        const result = await service.approve('reg-approve-1', ACKNOWLEDGEMENT as never, ACTING_SUB);
+
+        expect(result.actor.website).toBe('https://meru-seeds.example.org/');
+        expect(tx.getCreatedActors()[0].website).toBe('https://meru-seeds.example.org/');
+      });
+
+      it('creates the actor with website null for a payload queued before the field existed, or with a null website', async () => {
+        for (const website of [undefined, null]) {
+          const tx = buildTx(
+            approvalRegistrationRow({
+              payload: { ...approvalRegistrationRow().payload, website },
+            }),
+          );
+          wireTransaction(tx);
+
+          const result = await service.approve('reg-approve-1', ACKNOWLEDGEMENT as never, ACTING_SUB);
+
+          expect(result.actor.website).toBeNull();
+          expect(tx.getCreatedActors()[0].website).toBeNull();
+        }
+      });
+    });
 
     describe(
       'Scenario: contactPerson never leaks via a plausible one-line fallback ' +

@@ -116,6 +116,7 @@ const SCALAR_FIELDS = [
   'sex',
   'position',
   'marketLocation',
+  'website',
   'capacityTons',
   'otherCrops',
   'technicalSupport',

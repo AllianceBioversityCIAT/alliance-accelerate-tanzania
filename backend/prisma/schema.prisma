@@ -62,6 +62,9 @@ model Actor {
   contactPerson      String?
   position           String?
   marketLocation     String?
+  // enhancement/pabra-display-changes FR-1 (T-2) — the actor's website, stored in its
+  // canonical form by `common/website.ts` (http(s) only, at most 255 characters).
+  website            String?            @db.VarChar(255)
   capacityTons       Decimal?           @db.Decimal(10, 2)
   technicalSupport   String?            @db.Text
   phone              String? // PII

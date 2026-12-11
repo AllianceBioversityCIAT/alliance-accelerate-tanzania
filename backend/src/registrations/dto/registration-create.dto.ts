@@ -29,6 +29,7 @@ import {
 import { COUNTRY_CODES, UNKNOWN_COUNTRY } from '../../common/geo/countries';
 import { IsRegionOfCountry } from '../../common/region-of-country.validator';
 import { IsPhoneOfCountry } from '../../common/phone-of-country.validator';
+import { Website } from '../../common/website';
 import { CROP_NAMES } from '../../actors/dto/admin-actor-create.dto';
 
 /**
@@ -179,6 +180,14 @@ export class RegistrationPayloadDto {
   @IsString()
   @MaxLength(120)
   marketLocation?: string;
+
+  /**
+   * The applicant's website (pabra-display-changes FR-1, Scenario 1.6). Validated
+   * and normalized by the same rule as every other intake path
+   * (`common/website.ts`); copied to `Actor.website` on approval.
+   */
+  @Website()
+  website?: string | null;
 
   @IsOptional()
   @IsIn(SEX_VALUES as readonly string[])

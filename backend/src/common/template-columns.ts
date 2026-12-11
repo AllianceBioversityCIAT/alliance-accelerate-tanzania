@@ -43,8 +43,14 @@ import { AFRICAN_COUNTRIES } from './geo/countries';
  * Type (";"-separated). v4 files are rejected as out of date.
  *
  * v5 → v6: required "Country" column (dropdown) inserted before Region; the
- * Region dropdown now lists only the regions of that row's country. */
-export const TEMPLATE_VERSION = 'v6';
+ * Region dropdown now lists only the regions of that row's country.
+ *
+ * v6 → v7 (pabra-display-changes, DD-7): optional "Website" column inserted
+ * after Position (validated by `common/website.ts`). ONE bump for the whole
+ * spec: the capacity column is removed by a later task of the same spec, which
+ * regenerates the asset and keeps `v7` — no `v7` asset leaves the branch in
+ * between. v6 files are rejected as out of date. */
+export const TEMPLATE_VERSION = 'v7';
 
 /**
  * Required flags for the four intake-contract scalars this template carries
@@ -171,6 +177,12 @@ export const TEMPLATE_COLUMNS: readonly TemplateColumn[] = [
     allowedValues: SEX_VALUES,
   },
   { header: 'Position', field: 'position', required: false },
+  {
+    header: 'Website',
+    field: 'website',
+    required: false,
+    format: 'Optional. e.g. https://example.org',
+  },
   {
     header: 'Capacity (tonnes)',
     field: 'capacityTons',

@@ -132,6 +132,40 @@ describe('RegistrationCreateDto — crops (FR-2 scenario 2, C-13)', () => {
   });
 });
 
+describe('RegistrationCreateDto — website (pabra-display-changes FR-1 Scenarios 1.2, 1.3, 1.6)', () => {
+  it('is optional: an omitted website stays omitted', async () => {
+    const { result, error } = await run(validBody());
+
+    expect(error).toBeUndefined();
+    expect(result!.payload.website).toBeUndefined();
+  });
+
+  it('normalizes a bare domain to the stored form inside the nested payload', async () => {
+    const { result, error } = await run(validBody({ payload: { website: 'Www.Seeds.Example.org' } }));
+
+    expect(error).toBeUndefined();
+    expect(result!.payload.website).toBe('https://www.seeds.example.org/');
+  });
+
+  it('turns an empty website into null', async () => {
+    const { result, error } = await run(validBody({ payload: { website: '  ' } }));
+
+    expect(error).toBeUndefined();
+    expect(result!.payload.website).toBeNull();
+  });
+
+  it.each<string>(['javascript:alert(1)@evil.com', 'data:text/html,x', 'ftp://x.org', '//evil.com'])(
+    'rejects %j with a details entry on payload.website',
+    async (website) => {
+      const { result, error } = await run(validBody({ payload: { website } }));
+
+      expect(result).toBeUndefined();
+      expect(error!.getStatus()).toBe(400);
+      expect(details(error!)).toEqual([{ field: 'payload.website', message: expect.any(String) }]);
+    },
+  );
+});
+
 describe('RegistrationCreateDto — additionalTraderTypes', () => {
   it('is optional and preserved when valid', async () => {
     expect((await run(validBody())).error).toBeUndefined();

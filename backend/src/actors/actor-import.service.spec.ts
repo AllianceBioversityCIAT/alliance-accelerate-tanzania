@@ -294,11 +294,11 @@ describe('ActorImportService', () => {
     // T-4 (consent-intake/intake-required-fields, FR-5) — v3 (an older
     // version) is rejected exactly like any other
     // stale version, naming the version now expected.
-    it('rejects a workbook stamped v3, naming v6 as the expected version', async () => {
+    it('rejects a workbook stamped v3, naming v7 as the expected version', async () => {
       const b64 = await buildWorkbook([validRow()], { instructionsVersion: 'v3' });
 
       await expect(service.run(previewDto(b64), 'sub-1')).rejects.toThrow(
-        /found v3, current is v6/i,
+        /found v3, current is v7/i,
       );
     });
 
@@ -339,7 +339,8 @@ describe('ActorImportService', () => {
       const b64 = await buildWorkbook([validRow()], { headers });
 
       await expect(service.run(previewDto(b64), 'sub-1')).rejects.toThrow(
-        'Column M should be "Email", found "E-mail address".',
+        // Website (v7) sits in column J, so Email moved from M to N.
+        'Column N should be "Email", found "E-mail address".',
       );
     });
 
@@ -350,7 +351,8 @@ describe('ActorImportService', () => {
 
       expect((error as Error).message).toContain('Column A should be "Trader Name", found "Foo".');
       expect((error as Error).message).toContain('Column C should be "Additional Actor Types", found an empty header.');
-      expect((error as Error).message).toMatch(/…and 19 more\./);
+      // 25 template columns (v7), 5 shown.
+      expect((error as Error).message).toMatch(/…and 20 more\./);
       expect((error as Error).message).not.toContain('Column F');
     });
 
@@ -537,6 +539,81 @@ describe('ActorImportService', () => {
       const report = await service.run(previewDto(b64), 'sub-1');
 
       expect(report.rows[0].outcome).toBe('create');
+    });
+  });
+
+  /**
+   * pabra-display-changes T-2 (FR-1, Scenario 1.5) — the "Website" column (v7),
+   * parsed through the SAME rule as every other intake path
+   * (`common/website.ts`). Expected strings are literals (design §13), not
+   * computed by calling the rule.
+   */
+  describe('Website (v7, pabra-display-changes FR-1 Scenario 1.5)', () => {
+    const createdData = (): Record<string, unknown> =>
+      tx.actor.create.mock.calls[0][0].data as Record<string, unknown>;
+
+    it.each<[string, string, string]>([
+      ['a valid website', 'https://seeds.example.org', 'https://seeds.example.org/'],
+      ['a bare domain', 'www.seeds.example.org', 'https://www.seeds.example.org/'],
+      ['an upper-case scheme and host', 'HTTPS://Seeds.Example.org', 'https://seeds.example.org/'],
+    ])('commits %s in its stored form', async (_label, typed, stored) => {
+      const b64 = await buildWorkbook([validRow({ website: typed })]);
+
+      const report = await service.run(commitDto(b64), 'sub-1');
+
+      expect(report.rows[0].outcome).toBe('created');
+      expect(createdData().website).toBe(stored);
+    });
+
+    it('writes nothing for an empty Website cell', async () => {
+      const b64 = await buildWorkbook([validRow({ website: '' })]);
+
+      const report = await service.run(commitDto(b64), 'sub-1');
+
+      expect(report.rows[0].outcome).toBe('created');
+      expect(createdData()).not.toHaveProperty('website');
+    });
+
+    it.each<string>([
+      'javascript:alert(1)@evil.com',
+      'javascript:alert(1)',
+      'mailto:a@b.org',
+      'ftp://x.org',
+      '//evil.com',
+      'https://google.com@evil.com',
+      'http://127.0.0.1',
+      'not a url',
+    ])('fails a row whose Website is %j, with a row error naming the Website column', async (unsafe) => {
+      const b64 = await buildWorkbook([validRow({ website: unsafe })]);
+
+      const report = await service.run(previewDto(b64), 'sub-1');
+
+      expect(report.rows[0].outcome).toBe('failed');
+      expect(report.rows[0].errors).toHaveLength(1);
+      expect(report.rows[0].errors?.[0].field).toBe('website');
+      expect(report.rows[0].errors?.[0].message).toMatch(/^Website /);
+      // The report carries the rule's reason, never the cell's value.
+      expect(report.rows[0].errors?.[0].message).not.toContain(unsafe);
+    });
+
+    it('fails only the row with the unsafe Website; its neighbours still import', async () => {
+      const b64 = await buildWorkbook([
+        bulkRow(1, { website: 'https://seeds.example.org' }),
+        bulkRow(2, { website: 'javascript:alert(1)@evil.com' }),
+        bulkRow(3),
+      ]);
+
+      const report = await service.run(commitDto(b64), 'sub-1');
+
+      expect(report.rows.map((r) => r.outcome)).toEqual(['created', 'failed', 'created']);
+      expect(tx.actor.create).toHaveBeenCalledTimes(2);
+    });
+
+    it('rejects a v6 workbook (no Website column) as out of date, writing no row (NFR-4)', async () => {
+      const b64 = await buildWorkbook([validRow()], { instructionsVersion: 'v6' });
+
+      await expect(service.run(commitDto(b64), 'sub-1')).rejects.toThrow(/out of date.*found v6, current is v7/);
+      expect(tx.actor.create).not.toHaveBeenCalled();
     });
   });
 

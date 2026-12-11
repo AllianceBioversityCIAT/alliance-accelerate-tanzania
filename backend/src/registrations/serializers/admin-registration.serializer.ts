@@ -47,6 +47,11 @@ export interface AdminRegistrationPayload {
   position: string | null;
   district: string | null;
   marketLocation: string | null;
+  /**
+   * pabra-display-changes FR-1 — persisted to `Actor.website` on approval.
+   * `null` for payloads queued before the field existed or submitted without one.
+   */
+  website: string | null;
   sex: string | null;
   /** ISO country code; payloads queued before the field existed read as `TZ`. */
   country: string;
@@ -110,6 +115,7 @@ interface RawRegistrationPayload {
   position?: string | null;
   district?: string | null;
   marketLocation?: string | null;
+  website?: string | null;
   sex?: string | null;
   country?: string | null;
   region: string;
@@ -149,6 +155,7 @@ function toAdminRegistrationPayload(raw: RawRegistrationPayload): AdminRegistrat
     position: raw.position ?? null,
     district: raw.district ?? null,
     marketLocation: raw.marketLocation ?? null,
+    website: raw.website ?? null,
     sex: raw.sex ?? null,
     country: payloadCountry(raw),
     region: raw.region,

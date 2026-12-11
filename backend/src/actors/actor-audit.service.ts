@@ -62,6 +62,10 @@ const AUDITABLE_FIELDS = [
   'sex',
   'position',
   'marketLocation',
+  // pabra-display-changes T-2 (FR-1, Scenario 1.1) — the website is actor data
+  // like every field above: an update that changes only it must write an audit
+  // row, and every snapshot must carry it.
+  'website',
   'capacityTons',
   'technicalSupport',
   'phone',

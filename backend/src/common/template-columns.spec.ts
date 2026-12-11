@@ -25,7 +25,7 @@ describe('template-columns', () => {
   };
 
   it('exports the template version stamp', () => {
-    expect(TEMPLATE_VERSION).toBe('v6');
+    expect(TEMPLATE_VERSION).toBe('v7');
   });
 
   it('lists columns in the exact field-staff order', () => {
@@ -39,6 +39,7 @@ describe('template-columns', () => {
       'marketLocation',
       'sex',
       'position',
+      'website',
       'capacityTons',
       'technicalSupport',
       'phone',
@@ -55,6 +56,16 @@ describe('template-columns', () => {
       'contactPerson',
       'otherCrops',
     ]);
+  });
+
+  // pabra-display-changes T-2 (FR-1, NFR-4) — Website, v7.
+  it('places the optional Website column right after Position, with no allowed-value list (v7)', () => {
+    const fields = TEMPLATE_COLUMNS.map((c) => c.field);
+    expect(fields.indexOf('website')).toBe(fields.indexOf('position') + 1);
+    expect(byField('website').header).toBe('Website');
+    expect(byField('website').required).toBe(false);
+    expect(byField('website').allowedValues).toBeUndefined();
+    expect(byField('website').format).toBe('Optional. e.g. https://example.org');
   });
 
   /** T-4 (consent-intake/intake-required-fields) — the four columns the
@@ -92,6 +103,7 @@ describe('template-columns', () => {
       marketLocation: false,
       sex: false,
       position: false,
+      website: false,
       capacityTons: true,
       technicalSupport: false,
       phone: true,

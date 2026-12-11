@@ -23,6 +23,8 @@ function fixtureRow(
       position: 'Managing Director',
       district: 'Mbeya Urban',
       marketLocation: 'Mwanjelwa Market',
+      // pabra-display-changes FR-1 — the stored form from submission.
+      website: 'https://mbeya-seeds.example.org/',
       sex: 'F',
       region: 'Mbeya',
       gpsLatitude: -8.9094,
@@ -61,6 +63,7 @@ describe('toAdminRegistrationDetail — FR-10 scenarios 1, 2', () => {
         position: 'Managing Director',
         district: 'Mbeya Urban',
         marketLocation: 'Mwanjelwa Market',
+        website: 'https://mbeya-seeds.example.org/',
         sex: 'F',
         country: 'TZ',
         region: 'Mbeya',
@@ -110,7 +113,7 @@ describe('toAdminRegistrationDetail — FR-10 scenarios 1, 2', () => {
           crops: ['sorghum'],
           capacityTons: 10,
           phone: '+255700000001',
-          // position, district, marketLocation, sex, gpsLatitude,
+          // position, district, marketLocation, website, sex, gpsLatitude,
           // gpsLongitude, otherCrops all omitted — optional in the DTO
         },
       });
@@ -120,6 +123,7 @@ describe('toAdminRegistrationDetail — FR-10 scenarios 1, 2', () => {
       expect(result.payload.position).toBeNull();
       expect(result.payload.district).toBeNull();
       expect(result.payload.marketLocation).toBeNull();
+      expect(result.payload.website).toBeNull();
       expect(result.payload.sex).toBeNull();
       expect(result.payload.gpsLatitude).toBeNull();
       expect(result.payload.gpsLongitude).toBeNull();

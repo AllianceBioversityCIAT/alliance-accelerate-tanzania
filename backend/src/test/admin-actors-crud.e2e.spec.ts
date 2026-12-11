@@ -1848,6 +1848,154 @@ describe('Admin actors CRUD e2e (HTTP + in-memory Prisma)', () => {
   });
 
   /**
+   * pabra-display-changes T-2 (FR-1) — the admin path of the website. Over real
+   * HTTP through the real global pipe. The mock persists exactly what
+   * `ActorsAdminService.buildScalarData` hands it, so a `website` missing from
+   * `SCALAR_FIELDS` (P-16) shows up here as a create that returns 201 and a
+   * detail read that returns `website: null`.
+   */
+  describe('Website (pabra-display-changes FR-1)', () => {
+    const createCalls = () => prismaMock.actor.create.mock.calls.length;
+    const updateCalls = () => prismaMock.actor.update.mock.calls.length;
+
+    it('persists the stored form on create, shows it on the admin detail and in the audit snapshot (Scenario 1.1)', async () => {
+      const createRes = await request(app.getHttpServer())
+        .post('/api/v1/admin/actors')
+        .set(admin)
+        .send({ ...validCreatePayload(), website: 'https://seeds.example.org' })
+        .expect(201);
+
+      expect(createRes.body.website).toBe('https://seeds.example.org/');
+
+      const getRes = await request(app.getHttpServer())
+        .get(`/api/v1/admin/actors/${createRes.body.id}`)
+        .set(admin)
+        .expect(200);
+      expect(getRes.body.website).toBe('https://seeds.example.org/');
+
+      const history = await request(app.getHttpServer())
+        .get(`/api/v1/admin/actors/${createRes.body.id}/history`)
+        .set(admin)
+        .expect(200);
+      expect(history.body.data[0].action).toBe('CREATE');
+      expect(history.body.data[0].changes.values.website).toBe('https://seeds.example.org/');
+    });
+
+    it.each<[string, string]>([
+      ['www.seeds.example.org', 'https://www.seeds.example.org/'],
+      ['HTTPS://Seeds.Example.org', 'https://seeds.example.org/'],
+    ])('stores %j as %j (Scenario 1.2)', async (typed, stored) => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/admin/actors')
+        .set(admin)
+        .send({ ...validCreatePayload(), website: typed })
+        .expect(201);
+
+      expect(res.body.website).toBe(stored);
+    });
+
+    it.each<[string, unknown]>([
+      ['omitted', undefined],
+      ['an empty string', ''],
+      ['whitespace only', '   '],
+      ['null', null],
+    ])('stores no website when the value is %s', async (_label, value) => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/admin/actors')
+        .set(admin)
+        .send({ ...validCreatePayload(), website: value })
+        .expect(201);
+
+      expect(res.body.website).toBeNull();
+    });
+
+    it.each<string>([
+      'javascript:alert(1)@evil.com',
+      'javascript:alert(1)',
+      'data:text/html,<script>alert(1)</script>',
+      'ftp://x.org',
+      'mailto:a@b.org',
+      '//evil.com',
+      'https://google.com@evil.com',
+      'http://127.0.0.1',
+      'not a url',
+      `https://x.org/${'a'.repeat(300)}`,
+    ])('rejects %j with a field-level 400 on website and stores nothing (Scenarios 1.3, 1.4)', async (value) => {
+      const before = createCalls();
+
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/admin/actors')
+        .set(admin)
+        .send({ ...validCreatePayload(), website: value })
+        .expect(400);
+
+      expect(res.body.details).toHaveLength(1);
+      expect(res.body.details[0].field).toBe('website');
+      expect(typeof res.body.details[0].message).toBe('string');
+      expect(createCalls()).toBe(before);
+    });
+
+    it('sets, normalizes and audits a website on update; a later unrelated edit leaves it; an empty value clears it', async () => {
+      const setRes = await request(app.getHttpServer())
+        .patch('/api/v1/admin/actors/actor-granted-1')
+        .set(admin)
+        .send({ website: 'Www.Seeds.Example.org' })
+        .expect(200);
+      expect(setRes.body.website).toBe('https://www.seeds.example.org/');
+
+      const history = await request(app.getHttpServer())
+        .get('/api/v1/admin/actors/actor-granted-1/history')
+        .set(admin)
+        .expect(200);
+      expect(history.body.data[0].changes.kind).toBe('diff');
+      expect(history.body.data[0].changes.fields.website).toEqual({
+        from: null,
+        to: 'https://www.seeds.example.org/',
+      });
+
+      // A partial update that does not mention the website must not clear it.
+      const unrelated = await request(app.getHttpServer())
+        .patch('/api/v1/admin/actors/actor-granted-1')
+        .set(admin)
+        .send({ region: 'Dodoma' })
+        .expect(200);
+      expect(unrelated.body.website).toBe('https://www.seeds.example.org/');
+
+      const cleared = await request(app.getHttpServer())
+        .patch('/api/v1/admin/actors/actor-granted-1')
+        .set(admin)
+        .send({ website: '' })
+        .expect(200);
+      expect(cleared.body.website).toBeNull();
+    });
+
+    it('rejects an unsafe website on update with a field-level 400 and leaves the stored value', async () => {
+      await request(app.getHttpServer())
+        .patch('/api/v1/admin/actors/actor-granted-1')
+        .set(admin)
+        .send({ website: 'https://seeds.example.org' })
+        .expect(200);
+      const before = updateCalls();
+
+      const res = await request(app.getHttpServer())
+        .patch('/api/v1/admin/actors/actor-granted-1')
+        .set(admin)
+        .send({ website: 'javascript:alert(1)@evil.com' })
+        .expect(400);
+
+      expect(res.body.details).toHaveLength(1);
+      expect(res.body.details[0].field).toBe('website');
+      expect(updateCalls()).toBe(before);
+
+      const getRes = await request(app.getHttpServer())
+        .get('/api/v1/admin/actors/actor-granted-1')
+        .set(admin)
+        .expect(200);
+      expect(getRes.body.website).toBe('https://seeds.example.org/');
+    });
+  });
+
+  /**
    * T-1 (intake-required-fields) — the API-side proof of FR-1's "same
    * required set on every intake path", over real HTTP through the real
    * global pipe (not a direct service call). The DTO's own black-box specs
