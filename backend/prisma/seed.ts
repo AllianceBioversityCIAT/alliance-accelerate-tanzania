@@ -57,6 +57,7 @@ async function upsertActor(
     traderType: actor.traderType,
     gpsLatitude: new Prisma.Decimal(actor.gpsLatitude),
     gpsLongitude: new Prisma.Decimal(actor.gpsLongitude),
+    website: actor.website ?? null,
     phone: actor.phone,
     email: actor.email,
     consentStatus: actor.consentStatus as ConsentStatus,

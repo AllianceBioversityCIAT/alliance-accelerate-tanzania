@@ -12,6 +12,7 @@
  * held to the identical canonical rules as live writes.
  */
 
+import { toStoredWebsite } from '../common/website';
 import {
   CANONICAL_REGIONS,
   TRADER_TYPES,
@@ -106,6 +107,22 @@ describe('Seed dataset shape (FR-8 / DD-4, no DB)', () => {
       expect(actor.phone).toBeNull();
       expect(actor.email).toBeNull();
       expect(actor.traderName).toMatch(ORG_MARKERS);
+    }
+  });
+
+  it('seeds websites on two GRANTED actors and none on at least one, each already canonical', () => {
+    // `enhancement/pabra-display-changes` design §2 (Seeds): the local stack must
+    // show both the website and the no-website render states.
+    const withSite = PUBLIC_SEED_ACTORS.filter((a) => a.website);
+    const without = PUBLIC_SEED_ACTORS.filter((a) => !a.website);
+    expect(withSite).toHaveLength(2);
+    expect(without.length).toBeGreaterThanOrEqual(1);
+    for (const actor of withSite) {
+      // The runner writes the value verbatim, so it must already be the stored form.
+      expect(toStoredWebsite(actor.website)).toEqual({
+        ok: true,
+        value: actor.website,
+      });
     }
   });
 

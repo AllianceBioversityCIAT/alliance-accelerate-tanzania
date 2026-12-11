@@ -266,3 +266,88 @@ User answer, verbatim: "sí, agrega la excepción y súmalo a T-9".
   - LOC: 3,087 + 1,588 = **4,675** (tripwire 2,100; overrun approved by the user at the T-7 stop: "Seguir hasta el final").
   - Review rounds: 11 of 14.
 - **Continue gate:** auto-approved (pre-approved mode). HITL visual review and advisories were presented to the user at the same time.
+
+### T-9 Update the baselines and guides — attempt 1 FAIL (2026-12-11)
+
+- **Files changed (attempt 1):** docs/prd.md, docs/trd/trd.md, docs/ux-ui/design.md, CLAUDE.md, AGENTS.md, backend/CLAUDE.md, backend/AGENTS.md, backend/prisma/seed-data.ts, backend/prisma/seed.ts, backend/src/prisma/seed-data.spec.ts (+54 −22).
+- **Implementer verification:** backend 111/112 suites, 2075/2076 tests. The only failure is the known `consent-evidence-immutability.spec.ts` › "the owners live in exactly the expected files" (Windows `\\` separators; confirmed identical on the staging worktree earlier this run). eslint clean; build exit 0; `seed.ts` tsc clean; seed-data.spec 10/10. Falsifiers argued by construction, not executed literally.
+- **Reviewer verdict: FAIL** (verbatim issue):
+  > 1. **Discovered Issue:** Several places now say `website` is the only disclosed field outside the contact block. That is false. `PUBLICLY_DISCLOSED_FIELDS` has three members not in `CONTACT_BLOCK_FIELDS`: `sex`, `otherCrops` and `website`. The policy file says so itself ("`sex`, `otherCrops` and `website` are the three members here that are NOT in the contact block", `pii-consent.policy.ts:81-83`), and `toPublicListItem` ships all three. Locations: root `CLAUDE.md:33` and `AGENTS.md:22`: "is **the one disclosed field that is not contact data**"; `backend/CLAUDE.md:24`: "`website` is **the disclosed field that is deliberately NOT in that subset**"; `docs/trd/trd.md:290` (§8 Disclosure set): "`website` is **the disclosed field** that is deliberately **not** a member". — **Violated Rule:** requirements.md FR-6 / Scenario 6.1; `pii-consent.policy.ts:79-86`; root CLAUDE.md § AKILI. — **Remediation:** make the claim non-unique in all four places, root CLAUDE.md and AGENTS.md identically (KZ-015).
+- **ADVISORY:** `docs/prd.md:56` says the website shows on the dashboard "in the slot where additional actor types used to show", but under DD-6 it has its own column. TRD Website row lists the rejections as if complete ("e.g." would fix that). The grep classification was re-derived and is correct. The seed values are fixed points of `toStoredWebsite`. Lockstep sentence byte-identical. Scope additions (PRD AC-4, US-6/AC-5 v7, TRD ~166, `GET /actors` row, Website data-model row) judged in scope under FR-6.
+- **Spawns:** Implementer 37 calls, 128,388 tokens, ended complete; Reviewer: not reported by host (pending notification).
+- **Next:** attempt 2, effort bumped high → xhigh, with the Reviewer report verbatim.
+
+### T-9 Update the baselines and guides — PASS (2026-12-11)
+
+- **Attempts:** 2. Attempt 1 FAIL is recorded above. Attempt 2 effort xhigh (bumped from high).
+- **Files changed (attempt 2):** CLAUDE.md, AGENTS.md, backend/CLAUDE.md, docs/trd/trd.md (lines 84, 290), docs/prd.md (line 56). Final T-9 diff: 10 files, +54 −22.
+- **Attempt 2 change:** the "only/the disclosed field" claim was made non-unique at all four sites ("like `sex` and `otherCrops`"). The added root sentence is identical in `CLAUDE.md` and `AGENTS.md` (KZ-015). Advisory fixes: the TRD Website-row rejection list now reads as examples, and PRD line 56 says the website is in its own column on the dashboard (DD-6).
+- **Evidence re-run (Leader-inline, quiet tree): VERIFIED.**
+  - Backend `npm test -- --silent`: `Test Suites: 1 failed, 111 passed, 112 total` / `Tests: 1 failed, 2075 passed, 2076 total`. The only failure is the known `consent-evidence-immutability.spec.ts` › "the owners live in exactly the expected files" (Windows separators, pre-existing, identical on the `staging` worktree).
+  - eslint `--quiet`: exit 0.
+  - `npm run build`: exit 0.
+  - Uniqueness-phrase grep (`the one disclosed|the disclosed field|only disclosed`) over the six guide/baseline files: 0 hits.
+  - md5 of the added sentence: CLAUDE.md = AGENTS.md = `23263ef29583a84de0995926801100f2`.
+  - `git diff --name-only` holds no archive, kaizen, legal or `backend/src/**/*.json` path.
+- **Grep classification (FR-6 Verify).** Implementer table, re-derived by the attempt-1 Reviewer; changed lines were reclassified in attempt 2. Every hit was classified with none left unclassifiable.
+
+  | Hits | Classification |
+  |---|---|
+  | prd:17 | historical-dated |
+  | prd:56 | new-behaviour |
+  | trd:80 | admin-only |
+  | trd:84 | new-behaviour |
+  | trd:85, trd:122 | historical-dated |
+  | trd:121 | new-behaviour |
+  | trd:168 | admin-only + dated revision |
+  | trd:170, trd:290 | new-behaviour |
+  | trd:206 | new-behaviour + admin-only |
+  | trd:450 | historical-dated (ADR-013 note) |
+  | trd:464 | new-behaviour (QA-1) |
+  | design:116 | new-behaviour + admin-only |
+  | design:125 | unrelated sense (About-page project website) |
+  | design:127 | new-behaviour |
+  | design:129 | historical-dated |
+  | CLAUDE.md:33, AGENTS.md:22, backend/CLAUDE.md:24, backend/AGENTS.md:9 | new-behaviour + admin-only |
+  | frontend guides, README.md | no hits |
+
+- **Falsifiers:** not executed as literal reverts. They hold by construction: the "at what capacity" text survives only inside the dated note, and the lockstep sentence is byte-identical. The attempt-1 and attempt-2 Reviewers checked byte-identity independently.
+- **Reviewer verdict (attempt 2): PASS.** The issue is fixed at all four sites. The claims were checked against `pii-consent.policy.ts:79-103`, `role-aware.serializer.ts:141-172` and `ShortlistTable.tsx`. No regression.
+- **ADVISORY (recorded, not dispatched):**
+  - TRD QA-1 says "`website` is **the** published organisational field". The wording leans exclusive, though the sentence is about which paths carry the field.
+  - The attempt-1 Reviewer also noted that the skills could not be loaded in the read-only wrapper.
+- **Decisions made:**
+  - Fixes beyond the scope list were judged in scope under FR-6, because each was a live claim the shipped code falsified: PRD AC-4 capacity, PRD US-6/AC-5 v6→v7, TRD additional-types paragraph and `GET /actors` row, TRD Website data-model row.
+  - No new ADR number: ADR-013 got a dated note only.
+  - Seed websites use the reserved `example.org` and `example.com` domains: `TZ-SEED-0001`, `TZ-SEED-0002`.
+- **Spawns:**
+  - Implementer attempt 1: 37 calls, 128,388 tokens, ended complete.
+  - Reviewer attempt 1: 30 calls, 106,638 tokens, ended fail.
+  - Implementer attempt 2: 6 calls, 69,886 tokens, ended complete.
+  - Reviewer attempt 2: 8 calls, 68,091 tokens, ended complete.
+- **Requirements covered:** FR-6 (6.1, 6.2, BUT, AND IT MUST); design §2 Seeds row.
+- **Running totals:**
+  - Tasks: 9 of 9.
+  - LOC: 4,675 + 76 = **4,751** (tripwire 2,100; overrun approved by the user).
+  - Review rounds: 13 of 14.
+- **Continue gate:** auto-approved (pre-approved mode).
+
+## Summary (2026-12-11)
+
+- **Result:** all 9 tasks PASS. Commits `fed199c` (T-1) … `595a8b4` (T-8), plus the T-9 commit.
+- **Branch diff:** `git diff 95bdfec --shortstat` excluding `docs/specs` gives 138 files, +2,916 −1,781.
+- **Budget:** planned 9 tasks, ~1,600 LOC, ~12 review rounds. Actual 9 tasks, 4,751 LOC (task-attributed), 13 review rounds. The LOC overrun was caused by test churn (capacity fixtures across ~56 test files and the per-field PII-boundary tests), not by added scope. The user approved it at the T-7 tripwire stop.
+- **Rework:** T-1 (missing discriminating test for 4.2), T-6 (unrelated tests deleted from `aggregate.test.ts`), T-9 (false "only disclosed field" claim in the guides). Each was fixed on attempt 2. No HALT, no Pivot.
+- **Spec amendments, all dated 2026-12-11 and user-approved:** Scenario 4.4; Scenario 2.3/FR-2 (consent preview plain text); NFR-3 (production-only grep); FR-5/5.4 (audit-history exception); T-9 scope (seed websites); falsifier-prediction corrections in T-2 and T-5.
+- **Open items for the user (outside this spec):**
+  - `frontend/lib/content/legal/privacy.ts:147,260` still says capacity is collected. This is legal copy (OQ-7).
+  - Visual advisories from T-8: the filter grid leaves an empty cell; the map-list website link sits detached from its row; the duplicate "Crops" group name.
+  - Search does not match `website`.
+  - The local MySQL has `lower_case_table_names=1`, so `migrate dev` emits lower-case table names. Candidate note for `backend/CLAUDE.md`.
+  - Run `npx prisma generate` once with the backend watcher stopped (EPERM during T-2).
+- **Kaizen candidates for archive:**
+  - The T-8 Implementer ran 124 tool calls without a checkpoint (60-call bound).
+  - The old admin-actors-crud mock ignored `where.AND` (KZ-002 class).
+  - Read-only Reviewers cannot load their assigned skills.
+  - A prior `next build` clobbered the running dev server's `.next`.
+- **Next:** `/akili-validate enhancement/pabra-display-changes` (dimension-scoped parallel validators per root CLAUDE.md § Validation dispatch), then `/akili-archive`.

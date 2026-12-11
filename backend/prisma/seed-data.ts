@@ -52,6 +52,14 @@ export interface SeedActor {
   email: null;
   consentStatus: SeedConsentStatus;
   crops: CropSlug[];
+  /**
+   * Optional organisational website, already in canonical stored form
+   * (`toStoredWebsite`, `common/website.ts`) so the runner writes it verbatim.
+   * Two GRANTED actors carry one and the rest none, so the local stack shows both
+   * states (`enhancement/pabra-display-changes` design §2, Seeds). Reserved
+   * example domains only: no real organisation's site.
+   */
+  website?: string | null;
 }
 
 /**
@@ -86,6 +94,7 @@ const GRANTED_ACTORS: SeedActor[] = [
     traderType: 'seed_company',
     gpsLatitude: -3.3869,
     gpsLongitude: 36.683,
+    website: 'https://meru-agro-seeds.example.org/',
     phone: null,
     email: null,
     consentStatus: 'GRANTED',
@@ -99,6 +108,7 @@ const GRANTED_ACTORS: SeedActor[] = [
     traderType: 'seed_company',
     gpsLatitude: -6.821,
     gpsLongitude: 37.6611,
+    website: 'https://tanseed.example.com/',
     phone: null,
     email: null,
     consentStatus: 'GRANTED',
