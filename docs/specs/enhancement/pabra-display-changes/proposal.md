@@ -15,7 +15,7 @@
 |---|---|
 | Spec Path | `enhancement/pabra-display-changes` |
 | Slug | `pabra-display-changes`, derived from the free-text argument (PABRA comments 1a, 1b, 1c, 4a) |
-| Scope decision | 2026-12-11, by the user: **1b deferred** until its meaning is confirmed. **4a reduced** to stop showing and collecting capacity, keeping the column. **Additional actor type is hidden from the public only**, never deleted (OQ-1). **The website appears exactly where PABRA's document places it**, in place of the additional-type badges (OQ-2). |
+| Scope decision | 2026-12-11, by the user: **1b deferred** until its meaning is confirmed. **4a reduced** to stop showing and collecting capacity, keeping the column. **Additional actor type is hidden from the public only**, never deleted (OQ-1), and public filters and counts use the main type only (OQ-5). **The website appears exactly where PABRA's document places it**, in place of the additional-type badges (OQ-2). |
 | Type | **Change**. The code does what the baseline specifies today. The client is asking for different behaviour. |
 | Deliverable | software |
 | Stack (detected) | `frontend/package.json` (Next.js) → `vercel-react-best-practices`, `tailwind-design-system`, `react-doctor` · `backend/package.json` (NestJS) → `nestjs-expert`, `api-design-principles`. Taken from the repository's Skill Map. `software-architect` → `references/stack-detection.md` is not present in this checkout and was not evaluated. |
@@ -35,7 +35,8 @@ PABRA wants the public profile to describe **how to reach an actor as a business
 | # | What happens today | Evidence |
 |---|---|---|
 | 1a | No actor has a website field. The `Actor` model has no such column. | `backend/prisma/schema.prisma` (model `Actor`) |
-| 1a | Additional actor types appear publicly as badges next to the main type in three places: the profile header, the map popup and the map list item. | `frontend/components/profile/ProfileHeader.tsx:38`, `frontend/components/map/ActorPopup.tsx:76`, `frontend/components/map/ActorListItem.tsx:70` → `RoleBadges` (`frontend/components/map/RoleBadge.tsx:110-125`) |
+| 1a | Additional actor types appear publicly in **six** places. Four render them as badges: the profile header, the map popup, the map list item and the directory card. The dashboard shortlist shows them as "Main +N" text, and the consent preview has an "Other types" row. *(Corrected 2026-12-11 at `/akili-specify`: the first draft listed three places from a case-sensitive grep.)* | `frontend/components/profile/ProfileHeader.tsx:38`, `frontend/components/map/ActorPopup.tsx:76`, `frontend/components/map/ActorListItem.tsx:70`, `frontend/components/directory/ActorCard.tsx:86` → `RoleBadges`; `frontend/components/dashboard/ShortlistTable.tsx:159-160` → `RoleSummaryText`; `frontend/components/consent/ConsentRecordPreview.tsx:30-33` |
+| 1a | Additional types also feed three public behaviours that are not labels: the public role filter (`?role=` matches the main **or** an additional type), the dashboard "by type" chart and "Actor types" KPI, and `/metrics` `actorTypes`. | `backend/src/actors/actors.service.ts:85-95`, `frontend/lib/dashboard/aggregate.ts:94-106`, `backend/src/metrics/metrics.service.ts:67-106` |
 | 1c | Other crops are not shown with the main crops. Main crops are chips under "Market Activity". `otherCrops` is a separate card under "Profile", beside "Sex", in the contact component. | `frontend/components/profile/ProfileMarketActivity.tsx:42-75`, `frontend/components/profile/ProfileContact.tsx:108-135` |
 | 4a | The database column is already **nullable** (`capacityTons Decimal? @db.Decimal(10, 2)`). What makes it required is application code only. | `backend/prisma/schema.prisma` (model `Actor`) |
 | 4a | `capacityTons` is a **required** intake field on every intake path, and both create DTOs declare it non-optional. | `backend/src/common/intake-contract.ts:20-26` (`INTAKE_REQUIRED_FIELDS`), `backend/src/actors/dto/actor-create.dto.ts:118`, `backend/src/registrations/dto/registration-create.dto.ts:232` |
@@ -56,7 +57,7 @@ PABRA wants the public profile to describe **how to reach an actor as a business
 | Item | In scope |
 |---|---|
 | 1c | Move `otherCrops` into `ProfileMarketActivity`, below the chips. Frontend only. Decide whether the popup and card should list them too. |
-| 1a | New nullable `website` column (additive migration). Admin form, registration form, import template (`TEMPLATE_VERSION` bump), Admin projection, and the public list and detail projections. Server-side URL validation (`http`/`https` only). Rendered link with `rel="noopener noreferrer nofollow"`, placed where the additional-type badges are now: profile header, map popup, map list item (OQ-2). Additional types are hidden from the public: `additionalTraderTypes` leaves `toPublicListItem` / `toPublicDetail` and the three public renders. The column, its data, the Admin projection and the admin form are unchanged (OQ-1). |
+| 1a | New nullable `website` column (additive migration). Admin form, registration form, import template (`TEMPLATE_VERSION` bump), Admin projection, and the public list and detail projections. Server-side URL validation (`http`/`https` only). Rendered link with `rel="noopener noreferrer nofollow"`, placed where additional types show today: the six places in §3 (OQ-2). Additional types are hidden from the public: `additionalTraderTypes` leaves `toPublicListItem` / `toPublicDetail` and the six renders. The public role filter, the dashboard type chart and KPI, and `/metrics` `actorTypes` count the **main type only** (OQ-5). The relation, its data, the Admin projection, admin filters and the admin and registration forms are unchanged (OQ-1). |
 | 4a | Remove from `INTAKE_REQUIRED_FIELDS`, the create/update DTOs, the admin and registration forms, the import template (`TEMPLATE_VERSION` bump), the public **and** Admin serializers, the audit diff, the seeds, the dashboard (KPIs, series, filter, column), and the popup, card, list item and profile. **No migration.** The Prisma field stays, with a comment marking it retired (with the spec reference) so no one wires it back by accident. PRD, TRD (the data model marks the column *retired, retained*) and UX baselines updated. |
 
 ## 6. Non-Goals
@@ -90,7 +91,7 @@ PABRA wants the public profile to describe **how to reach an actor as a business
 ### ADDED Requirements
 
 - Optional `website` on every intake path (admin form, registration, import), validated as an absolute `http(s)` URL.
-- Public list and detail show `website` for a GRANTED actor, rendered in the profile header, map popup and map list item (OQ-2).
+- Public list and detail show `website` for a GRANTED actor, rendered in the six places where additional types show today (OQ-2).
 
 ### MODIFIED Requirements
 
@@ -121,7 +122,8 @@ For 4a (the other items have one obvious path):
 | ID | Item | Proposed handling |
 |---|---|---|
 | OQ-1 | 1a: "in place of Additional actor type". Stop showing it publicly, or delete the field? | **Resolved 2026-12-11 by the user:** **hide it from the public only**. The field, its data, the Admin projection and the admin form stay unchanged. |
-| OQ-2 | 1a: where does the website appear? | **Resolved 2026-12-11 by the user:** **exactly where PABRA's document says**, in place of the additional-type badges. Those badges appear in three places: the profile header, the map popup and the map list item (§3). The popup and list item are fed by the list read, so `website` goes on **both** the list and detail projections, and nowhere else (not the directory card, not the shortlist table, which show no additional types today). A business URL is not contact PII, so it goes into `PUBLICLY_DISCLOSED_FIELDS` and stays **out** of `CONTACT_BLOCK_FIELDS`. |
+| OQ-2 | 1a: where does the website appear? | **Resolved 2026-12-11 by the user:** **exactly where PABRA's document says**, in place of the additional-type badges. Additional types show in six places (§3, corrected): the profile header, map popup, map list item, directory card, dashboard shortlist and consent preview. The website takes that slot in each. The list-fed screens need it, so `website` goes on **both** the list and detail projections. A business URL is not contact PII, so it goes into `PUBLICLY_DISCLOSED_FIELDS` and stays **out** of `CONTACT_BLOCK_FIELDS`. |
+| OQ-5 | Hiding additional types: should the public role filter, the dashboard type chart and KPI, and `/metrics` still count them? | **Resolved 2026-12-11 by the user (at `/akili-specify`):** **main type only** on every public path. What is filtered matches what is shown, and the hidden data cannot be inferred by filtering. Admin filters are unchanged. |
 | OQ-3 (PABRA), blocks 1b only, not this spec | Is `technicalSupport` the support the actor **needs** (TRD: "Technical support required") or the support it **offers** ("technical support areas")? | **Deferred** (§6). Ask PABRA. 1b resumes only with this answer. |
 | OQ-4 | 4a: "remove completely". Drop the stored values too? | **Resolved 2026-12-11 by the user:** no. Retire the field and keep the column (option A). Confirm with PABRA that keeping the dormant values is acceptable. |
 | R-1 | **1b, when it resumes, exposes free text no one reviewed.** It was kept out of public view because staff wrote it freely and it may contain names or phone numbers. | A precondition of the deferred 1b change: query the existing non-null `technicalSupport` values and have PABRA or staff review them. |
@@ -137,7 +139,7 @@ For 4a (the other items have one obvious path):
 - `pii-boundary.spec.ts` is green and proves that `website` is present on the list and detail reads for GRANTED actors and absent for non-GRANTED actors, and that `capacityTons` and `additionalTraderTypes` are absent from every public path. `technicalSupport` stays absent everywhere.
 - `capacityTons` survives only in `schema.prisma` (marked retired) and existing migrations: `grep -r capacityTons backend/src frontend/` finds nothing. The import template carries no capacity column, and an old `v6` template is rejected.
 - No migration in this spec drops or alters a column.
-- Profile: other crops render below the main-crop chips. The additional-type badges are gone from the profile, popup and list item.
+- Profile: other crops render below the main-crop chips. Additional types are gone from all six public renders, and the public role filter, type chart, KPI and `/metrics` count the main type only.
 - A `javascript:` website is rejected by the API with a field-level 400.
 - All gates in root `CLAUDE.md` § Verification commands are green.
 
