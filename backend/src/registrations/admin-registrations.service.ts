@@ -369,7 +369,6 @@ interface RegistrationApprovalPayload {
   gpsLongitude?: number | null;
   crops: string[];
   otherCrops?: string | null;
-  capacityTons: number;
   phone: string;
 }
 
@@ -989,7 +988,6 @@ export class AdminRegistrationsService {
           region: payload.region,
           gpsLatitude: payload.gpsLatitude ?? null,
           gpsLongitude: payload.gpsLongitude ?? null,
-          capacityTons: payload.capacityTons,
           phone: formatPhoneFor(payloadCountry(payload), payload.phone),
           // public-profile-disclosure FR-4 — published deliberately.
           otherCrops: payload.otherCrops ?? null,

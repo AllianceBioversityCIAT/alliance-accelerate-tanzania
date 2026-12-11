@@ -41,7 +41,6 @@ function validPayload(): Record<string, unknown> {
     gpsLongitude: 33.4607,
     crops: ['sorghum', 'common_bean'],
     otherCrops: 'Sesame trial plot',
-    capacityTons: 120,
     phone: '+255700000000',
   };
 }
@@ -304,12 +303,12 @@ describe('RegistrationCreateDto — no email in the payload (S-6)', () => {
 });
 
 describe('RegistrationCreateDto — field-level 400 shape (FR-2 scenario 2)', () => {
-  it('rejects a submission with a negative capacity, malformed email, and no crop with one details entry per field', async () => {
+  it('rejects a submission with a malformed email and no crop with one details entry per field', async () => {
     const { error } = await run({
       email: 'not-an-email',
       code: '123456',
       consent: { accepted: true, policyVersion: 'v2.1' },
-      payload: { ...validPayload(), capacityTons: -5, crops: [] },
+      payload: { ...validPayload(), crops: [] },
     });
 
     expect(error).toBeInstanceOf(BadRequestException);
@@ -317,7 +316,6 @@ describe('RegistrationCreateDto — field-level 400 shape (FR-2 scenario 2)', ()
     expect(body.statusCode).toBe(400);
     const fields = details(error!).map((d) => d.field);
     expect(fields).toContain('email');
-    expect(fields).toContain('payload.capacityTons');
     expect(fields).toContain('payload.crops');
   });
 

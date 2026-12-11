@@ -65,6 +65,7 @@ model Actor {
   // enhancement/pabra-display-changes FR-1 (T-2) — the actor's website, stored in its
   // canonical form by `common/website.ts` (http(s) only, at most 255 characters).
   website            String?            @db.VarChar(255)
+  // retired 2026-12-11 (enhancement/pabra-display-changes), column retained, never read or written
   capacityTons       Decimal?           @db.Decimal(10, 2)
   technicalSupport   String?            @db.Text
   phone              String? // PII

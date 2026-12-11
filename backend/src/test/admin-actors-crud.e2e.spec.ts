@@ -21,6 +21,11 @@ import { ActingAdminResolver } from '../actors/acting-admin.resolver';
 import { createActorSequenceMock } from './support/actor-sequence.mock';
 import { validEmailOfLength } from './support/actor-input.fixture';
 import { createConsentRequestMock } from './support/consent-request.mock';
+import {
+  RETIRED_CAPACITY_KEY,
+  mentionsRetiredCapacity,
+  retiredCapacity,
+} from './support/retired-capacity';
 
 /**
  * T-6 — End-to-end tests for Admin single-actor CRUD + audit history
@@ -75,7 +80,8 @@ function fixtureActor(
     technicalSupport: 'Needs cold storage',
     phone: '+255700000000',
     email: 'director@example.com',
-    capacityTons: 1850,
+    // FR-5 — a STORED capacity the API must neither return nor overwrite (5.2, 5.4).
+    ...retiredCapacity(120),
     gpsLatitude: -3.3869,
     gpsLongitude: 36.683,
     gpsAltitude: 1400,
@@ -736,7 +742,6 @@ const validCreatePayload = (): Record<string, unknown> => ({
   position: 'Manager',
   marketLocation: 'Arusha Market',
   contactPerson: 'Jane Mwakyusa',
-  capacityTons: 500,
   technicalSupport: 'Irrigation support',
   phone: '+255711111111',
   email: 'manager@example.com',
@@ -992,6 +997,26 @@ describe('Admin actors CRUD e2e (HTTP + in-memory Prisma)', () => {
   });
 
   describe('PATCH /api/v1/admin/actors/:id', () => {
+    // FR-5 5.2 incl. BUT — the stored capacity is 120 (fixtureActor); the request
+    // sends 999. Reading the row back through the mock's own Prisma surface (not
+    // the API, which no longer shows the field) is what makes this non-inert.
+    it('ignores a stale capacity on update: 200, no capacity key, the STORED value is still 120 (5.2)', async () => {
+      const before = await prismaMock.actor.findUnique({ where: { id: 'actor-granted-1' } });
+      expect((before as Record<string, unknown>)[RETIRED_CAPACITY_KEY]).toBe(120);
+
+      const res = await request(app.getHttpServer())
+        .patch('/api/v1/admin/actors/actor-granted-1')
+        .set(admin)
+        .send({ district: 'Mbeya Rural', ...retiredCapacity(999) })
+        .expect(200);
+
+      expect(res.body.district).toBe('Mbeya Rural');
+      expect(mentionsRetiredCapacity(res.body)).toBe(false);
+      expect(mentionsRetiredCapacity(prismaMock.actor.update.mock.calls[0][0].data)).toBe(false);
+      const after = await prismaMock.actor.findUnique({ where: { id: 'actor-granted-1' } });
+      expect((after as Record<string, unknown>)[RETIRED_CAPACITY_KEY]).toBe(120);
+    });
+
     it('returns 401 without a token', async () => {
       await request(app.getHttpServer())
         .patch('/api/v1/admin/actors/actor-granted-1')
@@ -1444,7 +1469,6 @@ describe('Admin actors CRUD e2e (HTTP + in-memory Prisma)', () => {
           sex: 'M',
           position: 'Director',
           marketLocation: 'Arusha Central Market',
-          capacityTons: 1850,
           technicalSupport: 'Needs cold storage',
           phone: '+255700000000',
           email: 'director@example.com',
@@ -2085,16 +2109,28 @@ describe('Admin actors CRUD e2e (HTTP + in-memory Prisma)', () => {
       expect(fields).toContain('crops');
     });
 
-    it('accepts capacityTons of exactly 0', async () => {
-      const payload = { ...validCreatePayload(), capacityTons: 0 };
-
+    // FR-5 5.1 — no capacity in the payload: still a 201 (it is not a required field any more).
+    it('creates an actor without any capacity and returns no capacity key (5.1, 5.4)', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/v1/admin/actors')
         .set(admin)
-        .send(payload)
+        .send(validCreatePayload())
         .expect(201);
 
-      expect(res.body.capacityTons).toBe(0);
+      expect(mentionsRetiredCapacity(res.body)).toBe(false);
+      expect(mentionsRetiredCapacity(prismaMock.actor.create.mock.calls[0][0].data)).toBe(false);
+    });
+
+    // FR-5 5.2 — a stale client still sends capacity on create: accepted, never stored.
+    it('ignores a stale capacity sent on create: 201, nothing stored, none returned (5.2)', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/admin/actors')
+        .set(admin)
+        .send({ ...validCreatePayload(), ...retiredCapacity(999) })
+        .expect(201);
+
+      expect(mentionsRetiredCapacity(res.body)).toBe(false);
+      expect(mentionsRetiredCapacity(prismaMock.actor.create.mock.calls[0][0].data)).toBe(false);
     });
 
     it.each([

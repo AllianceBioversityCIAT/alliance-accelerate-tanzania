@@ -40,7 +40,6 @@ describe('template-columns', () => {
       'sex',
       'position',
       'website',
-      'capacityTons',
       'technicalSupport',
       'phone',
       'email',
@@ -85,8 +84,9 @@ describe('template-columns', () => {
    * existing column's required/optional status is ever flipped, by this task
    * or a later one.
    *
-   * T-4 (consent-intake/intake-required-fields) — Contact Person, Capacity,
-   * Phone and Email flip to `true` here, derived from `INTAKE_REQUIRED_FIELDS`
+   * T-4 (consent-intake/intake-required-fields) — Contact Person,
+   * Phone and Email flip to `true` here (Capacity did too, until it was retired
+   * by pabra-display-changes FR-5), derived from `INTAKE_REQUIRED_FIELDS`
    * (NFR-1) rather than a second hand-maintained boolean list.
    */
   it('pins every column\'s required flag by value, matching the intake contract (NFR-1)', () => {
@@ -104,7 +104,6 @@ describe('template-columns', () => {
       sex: false,
       position: false,
       website: false,
-      capacityTons: true,
       technicalSupport: false,
       phone: true,
       email: true,
@@ -144,7 +143,7 @@ describe('template-columns', () => {
       (c) => c.field,
     );
     expect(required.sort()).toEqual(
-      ['traderName', 'traderType', 'country', 'region', 'contactPerson', 'capacityTons', 'phone', 'email'].sort(),
+      ['traderName', 'traderType', 'country', 'region', 'contactPerson', 'phone', 'email'].sort(),
     );
   });
 
@@ -199,7 +198,6 @@ describe('template-columns', () => {
 
   it('provides format hints for the numeric/GPS/phone/email columns', () => {
     for (const field of [
-      'capacityTons',
       'phone',
       'email',
       'gpsLatitude',

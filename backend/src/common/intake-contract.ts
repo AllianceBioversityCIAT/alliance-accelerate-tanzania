@@ -20,7 +20,6 @@
 export const INTAKE_REQUIRED_FIELDS = [
   'contactPerson',
   'crops',
-  'capacityTons',
   'phone',
   'email',
 ] as const;
@@ -35,9 +34,6 @@ export const INTAKE_MAX_LENGTHS: Record<string, number> = {
   email: 191,
 };
 
-/** Capacity's lower bound (tonnes); `0` is valid (FR-1's "capacity of zero" scenario). */
-export const INTAKE_CAPACITY_MIN = 0;
-
 /**
  * The stored scalar state an edit merges against (design.md §4.4,
  * "Update — merged-state check"). `cropsCount` stands in for the stored
@@ -46,7 +42,6 @@ export const INTAKE_CAPACITY_MIN = 0;
  */
 export interface IntakeRequiredStoredState {
   contactPerson: string | null | undefined;
-  capacityTons: number | string | { toString(): string } | null | undefined;
   phone: string | null | undefined;
   email: string | null | undefined;
   cropsCount: number;
@@ -62,7 +57,6 @@ export interface IntakeRequiredStoredState {
  */
 export interface IntakeRequiredPatch {
   contactPerson?: string | null;
-  capacityTons?: number | null;
   phone?: string | null;
   email?: string | null;
   crops?: string[] | null;

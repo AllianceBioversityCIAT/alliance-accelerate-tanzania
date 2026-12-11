@@ -89,7 +89,6 @@ function fixtureActor(overrides: Partial<Record<string, unknown>> = {}) {
     phone: '+255700000000',
     email: 'director@example.com',
     technicalSupport: 'Needs cold storage',
-    capacityTons: 1850,
     gpsLatitude: -3.3869,
     gpsLongitude: 36.683,
     gpsAltitude: 1400,
@@ -127,7 +126,6 @@ function fixtureCreatedActor(overrides: Partial<Record<string, unknown>> = {}) {
     phone: null,
     email: null,
     technicalSupport: null,
-    capacityTons: null,
     gpsLatitude: null,
     gpsLongitude: null,
     gpsAltitude: null,
@@ -727,7 +725,6 @@ describe('ActorsAdminService (mocked Prisma)', () => {
         region: 'Arusha',
         traderType: 'seed_company',
         contactPerson: 'Neema Shirima',
-        capacityTons: 100,
         phone: '+255700000000',
         email: 'new-actor@example.com',
         // Advisory (tasks.md T-1 rework) — crops is required now (FR-1); an
@@ -785,7 +782,6 @@ describe('ActorsAdminService (mocked Prisma)', () => {
           region: 'Arusha',
           traderType: 'seed_company',
           contactPerson: 'Jane M',
-          capacityTons: 10,
           phone: '+255711111111',
           email: 'new-actor@example.com',
           crops: ['sorghum'],
@@ -1639,9 +1635,9 @@ describe('ActorsAdminService (mocked Prisma)', () => {
         });
       }
 
-      it('accepts an unchanged EMAIL_LINK re-send with a capacity-only edit (capacity-only edit passes)', async () => {
-        const before = grantedByLinkActor({ capacityTons: 1000 });
-        const after = grantedByLinkActor({ capacityTons: 1500 });
+      it('accepts an unchanged EMAIL_LINK re-send with an edit to an unrelated field (technicalSupport-only edit passes)', async () => {
+        const before = grantedByLinkActor({ technicalSupport: 'old note' });
+        const after = grantedByLinkActor({ technicalSupport: 'new note' });
 
         prisma.actor.findUnique
           .mockResolvedValueOnce(before)
@@ -1654,13 +1650,13 @@ describe('ActorsAdminService (mocked Prisma)', () => {
           consentMethod: ConsentMethod.EMAIL_LINK as never,
           consentObtainedAt: GRANTED_BY_LINK_OBTAINED_AT.toISOString() as never,
           consentReference: 'consent-req-1',
-          capacityTons: 1500,
+          technicalSupport: 'new note',
         } as AdminActorUpdateDto;
 
         const res = await service.update('actor-1', dto, ACTING_SUB);
 
         expect(prisma.actor.update).toHaveBeenCalled();
-        expect(res.capacityTons).toBe(1500);
+        expect(res.technicalSupport).toBe('new note');
       });
 
       // Falsifier 1 (tasks.md T-1) — a direct assertion of EMAIL_LINK on an
@@ -1684,8 +1680,8 @@ describe('ActorsAdminService (mocked Prisma)', () => {
       // reference; the edit form re-sends them with any unrelated change,
       // which must still save.
       it('accepts an unrelated edit of a link-declined actor that re-sends its EMAIL_LINK evidence', async () => {
-        const before = grantedByLinkActor({ consentStatus: ConsentStatus.DENIED, capacityTons: 1000 });
-        const after = grantedByLinkActor({ consentStatus: ConsentStatus.DENIED, capacityTons: 1500 });
+        const before = grantedByLinkActor({ consentStatus: ConsentStatus.DENIED, technicalSupport: 'old note' });
+        const after = grantedByLinkActor({ consentStatus: ConsentStatus.DENIED, technicalSupport: 'new note' });
 
         prisma.actor.findUnique.mockResolvedValueOnce(before).mockResolvedValueOnce(after);
         prisma.actor.update.mockResolvedValue(after);
@@ -1696,7 +1692,7 @@ describe('ActorsAdminService (mocked Prisma)', () => {
           consentMethod: ConsentMethod.EMAIL_LINK as never,
           consentObtainedAt: GRANTED_BY_LINK_OBTAINED_AT.toISOString() as never,
           consentReference: 'consent-req-1',
-          capacityTons: 1500,
+          technicalSupport: 'new note',
         } as AdminActorUpdateDto;
 
         await service.update('actor-1', dto, ACTING_SUB);
@@ -1937,9 +1933,9 @@ describe('ActorsAdminService (mocked Prisma)', () => {
         expect(prisma.consentRequest.updateMany).toHaveBeenCalledTimes(1);
       });
 
-      it('a capacity-only edit does NOT supersede anything (unrelated edit stays open)', async () => {
-        const before = fixtureActor({ capacityTons: 1000 });
-        const after = fixtureActor({ capacityTons: 2000 });
+      it('a technicalSupport-only edit does NOT supersede anything (unrelated edit stays open)', async () => {
+        const before = fixtureActor({ technicalSupport: 'old note' });
+        const after = fixtureActor({ technicalSupport: 'new note' });
 
         prisma.actor.findUnique
           .mockResolvedValueOnce(before)
@@ -1949,7 +1945,7 @@ describe('ActorsAdminService (mocked Prisma)', () => {
 
         await service.update(
           'actor-1',
-          { capacityTons: 2000 } as AdminActorUpdateDto,
+          { technicalSupport: 'new note' } as AdminActorUpdateDto,
           ACTING_SUB,
         );
 

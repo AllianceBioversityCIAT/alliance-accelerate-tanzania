@@ -8,6 +8,7 @@ import {
 import { DuplicateDetectionService } from './duplicate-detection.service';
 import { ActingAdminResolver } from '../actors/acting-admin.resolver';
 import { ActorAuditService } from '../actors/actor-audit.service';
+import { mentionsRetiredCapacity, retiredCapacity } from '../test/support/retired-capacity';
 import {
   createCommitOrderTracker,
   createTxRegistrationFindUniqueMock,
@@ -637,7 +638,6 @@ describe('AdminRegistrationsService (mocked Prisma)', () => {
             contactPerson: 'Grace Mushi',
             region: 'Arusha',
             crops: ['sorghum'],
-            capacityTons: 50,
             phone: '+255712345678',
           },
         }),
@@ -750,7 +750,8 @@ describe('AdminRegistrationsService (mocked Prisma)', () => {
           gpsLongitude: 36.683,
           crops: ['sorghum', 'common_bean'],
           otherCrops: 'Sunflower',
-          capacityTons: 120,
+          // FR-5 5.6 — a LEGACY payload, queued before capacity was retired.
+          ...retiredCapacity(75),
           phone: '+255700000000',
         },
         submitterEmail: 'director@example.com',
@@ -1028,7 +1029,12 @@ describe('AdminRegistrationsService (mocked Prisma)', () => {
             expect(result.actor.region).toBe('Arusha');
             expect(result.actor.gpsLatitude).toBe(-3.3869);
             expect(result.actor.gpsLongitude).toBe(36.683);
-            expect(result.actor.capacityTons).toBe(120);
+            // FR-5 5.6 — the legacy payload's capacity (75) reaches neither the
+            // created actor's stored input nor the review response.
+            expect(mentionsRetiredCapacity(tx.getCreatedActors()[0])).toBe(false);
+            // (`result.registration` is not swept: the mock's `registration.update` ignores
+            // its `select` and returns the whole stored row, payload included.)
+            expect(mentionsRetiredCapacity(result.actor)).toBe(false);
             expect(result.actor.phone).toBe('+255 700000000');
             expect(result.actor.crops.sort()).toEqual(['common_bean', 'sorghum']);
           },

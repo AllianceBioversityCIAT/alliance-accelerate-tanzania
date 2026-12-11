@@ -18,6 +18,7 @@ import { ActorAuditAction, Prisma } from '@prisma/client';
 import { ActorAuditService, ActingAdmin } from './actor-audit.service';
 import { AdminActor } from './admin-actor.serializer';
 import { toAuditEntry } from './audit-entry.serializer';
+import { RETIRED_CAPACITY_KEY } from '../test/support/retired-capacity';
 
 const acting: ActingAdmin = {
   sub: 'admin-sub-123',
@@ -39,7 +40,6 @@ function fixtureActor(overrides: Partial<AdminActor> = {}): AdminActor {
     position: 'Director',
     marketLocation: 'Arusha Central Market',
     website: null,
-    capacityTons: 1850,
     otherCrops: null,
     technicalSupport: 'Needs cold storage',
     phone: '+255700000000',
@@ -138,8 +138,9 @@ describe('ActorAuditService', () => {
       // pabra-display-changes T-2 — the snapshot carries the website key (null here).
       expect(changes.values).toHaveProperty('website', null);
 
+      // FR-5: the retired capacity is in no snapshot.
+      expect(changes.values).not.toHaveProperty(RETIRED_CAPACITY_KEY);
       // Decimal fields must be strings (design §2).
-      expect(changes.values.capacityTons).toBe('1850');
       expect(changes.values.gpsLatitude).toBe('-3.3869');
       expect(changes.values.gpsLongitude).toBe('36.683');
       expect(changes.values.gpsAltitude).toBe('1400');
@@ -374,8 +375,8 @@ describe('ActorAuditService', () => {
 
     it('serializes Decimal changes as strings', async () => {
       const tx = mockTx();
-      const before = fixtureActor({ capacityTons: 1000, gpsLatitude: -3.0 });
-      const after = fixtureActor({ capacityTons: 2000.5, gpsLatitude: -3.5 });
+      const before = fixtureActor({ gpsLatitude: -3.0 });
+      const after = fixtureActor({ gpsLatitude: -3.5 });
       tx.actorAuditLog.create = jest.fn().mockResolvedValue({ id: 'log-dec' });
 
       await service.logUpdate(tx, before, after, acting);
@@ -387,7 +388,7 @@ describe('ActorAuditService', () => {
         ).changes as { fields: Record<string, { from: unknown; to: unknown }> }
       ).fields;
 
-      expect(fields.capacityTons).toEqual({ from: '1000', to: '2000.5' });
+      expect(fields).not.toHaveProperty(RETIRED_CAPACITY_KEY);
       expect(fields.gpsLatitude).toEqual({ from: '-3', to: '-3.5' });
     });
 
@@ -672,7 +673,7 @@ describe('ActorAuditService', () => {
       const values = (
         data[0].changes as { values: Record<string, unknown> }
       ).values;
-      expect(values.capacityTons).toBe('1850');
+      expect(values).not.toHaveProperty(RETIRED_CAPACITY_KEY);
       expect(values.gpsLatitude).toBe('-3.3869');
       expect(values.crops).toEqual(['sorghum', 'common_bean']);
     });
@@ -847,7 +848,6 @@ describe('ActorAuditService', () => {
         crops: actor.crops,
       });
       // Decimal fields must be strings, matching logCreate's contract.
-      expect(changes.values.capacityTons).toBe('1850');
       expect(changes.values.gpsLatitude).toBe('-3.3869');
     });
 

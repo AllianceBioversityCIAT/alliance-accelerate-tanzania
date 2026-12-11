@@ -1,5 +1,6 @@
 import { ConsentStatus, Prisma } from '@prisma/client';
 import { CONTACT_BLOCK_FIELDS } from './pii-consent.policy';
+import { RETIRED_CAPACITY_KEY, retiredCapacity } from '../test/support/retired-capacity';
 import {
   PublicActorListItem,
   SerializableActor,
@@ -57,7 +58,8 @@ const fullActor = (
   region: 'Mbeya',
   district: 'Mbeya Urban',
   traderType: 'seed_company',
-  capacityTons: new Prisma.Decimal('1250.50'),
+  // FR-5 — a STORED capacity the projections must never emit (absence below is not vacuous).
+  ...retiredCapacity(120),
   consentStatus: ConsentStatus.GRANTED,
   // T-7/FR-9 — list-set fields: ship on BOTH toPublicListItem and toPublicDetail.
   sex: 'F',
@@ -92,7 +94,6 @@ describe('toPublicListItem / toPublicDetail — PII boundary (FR-1/FR-9)', () =>
     const result = toPublicListItem(fullActor());
     expect(Object.keys(result).sort()).toEqual(
       [
-        'capacityTons',
         'country',
         'crops',
         'district',
@@ -112,7 +113,6 @@ describe('toPublicListItem / toPublicDetail — PII boundary (FR-1/FR-9)', () =>
     const result = toPublicDetail(fullActor());
     expect(Object.keys(result).sort()).toEqual(
       [
-        'capacityTons',
         'contactPerson',
         'country',
         'crops',
@@ -224,8 +224,8 @@ describe('toPublicListItem / toPublicDetail — PII boundary (FR-1/FR-9)', () =>
       region: 'Mbeya',
       district: 'Mbeya Urban',
       traderType: 'seed_company',
-      capacityTons: 1250.5,
     });
+    expect(result).not.toHaveProperty(RETIRED_CAPACITY_KEY);
   });
 });
 
@@ -280,12 +280,9 @@ describe('toPublicListItem — crops mapping', () => {
   });
 });
 
-describe('toPublicListItem — district/capacity nullability', () => {
-  it('normalizes missing district and capacity to null', () => {
-    const result = toPublicListItem(
-      fullActor({ district: undefined, capacityTons: undefined }),
-    );
+describe('toPublicListItem — district nullability', () => {
+  it('normalizes a missing district to null', () => {
+    const result = toPublicListItem(fullActor({ district: undefined }));
     expect(result.district).toBeNull();
-    expect(result.capacityTons).toBeNull();
   });
 });

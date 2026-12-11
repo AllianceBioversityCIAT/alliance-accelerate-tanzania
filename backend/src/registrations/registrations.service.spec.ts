@@ -66,6 +66,7 @@ import {
   buildRegistrationReference,
 } from './registration-reference.util';
 import { RegistrationCreateDto } from './dto/registration-create.dto';
+import { retiredCapacity } from '../test/support/retired-capacity';
 
 /** A macrotask tick — lets any pending microtask/fire-and-forget chain settle. */
 function tick(): Promise<void> {
@@ -647,7 +648,9 @@ describe('RegistrationsService.submitRegistration', () => {
         country: 'TZ',
         region: 'Mbeya',
         crops: ['sorghum', 'common_bean'],
-        capacityTons: 120,
+        // FR-5 5.2 — a stale client still sends the retired capacity; the queued
+        // payload (toEqual below) must not hold it.
+        ...retiredCapacity(120),
         phone: '+255700000000',
         ...overrides.payload,
       },
@@ -831,7 +834,6 @@ describe('RegistrationsService.submitRegistration', () => {
           gpsLongitude: null,
           crops: ['sorghum', 'common_bean'],
           otherCrops: null,
-          capacityTons: 120,
           phone: '+255 700000000',
         });
 

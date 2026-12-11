@@ -42,6 +42,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { EmailVerificationService } from './email-verification.service';
 import { MailService } from '../mail/mail.service';
 import { CONSENT_POLICY_VERSION } from './consent-policy';
+import { mentionsRetiredCapacity, retiredCapacity } from '../test/support/retired-capacity';
 
 const SUBMIT_PATH = '/api/v1/registrations';
 
@@ -108,7 +109,6 @@ const PAYLOAD_FIXTURE = {
   gpsLatitude: -8.910777,
   gpsLongitude: 33.460777,
   crops: ['sorghum', 'common_bean'],
-  capacityTons: 733,
   phone: '+255700000999',
 };
 // Mixed-case deliberately (rework attempt 2): an all-lowercase fixture made
@@ -237,6 +237,22 @@ describe('POST /registrations (T-10)', () => {
    * The queued payload is what approval later copies to `Actor.website`, so it
    * must already hold the stored form. 5 requests (the file's total is now 11).
    */
+  // pabra-display-changes T-7 (FR-5, Scenario 5.2) — a stale client still sends
+  // the retired capacity: accepted (201), never queued.
+  it('accepts a submission that still carries the retired capacity and queues no capacity', async () => {
+    verifyCodeMock.mockResolvedValue({ outcome: 'MATCHED', id: 'ev-row-c1' });
+    consumeCodeMock.mockResolvedValue(true);
+
+    const res = await request(app.getHttpServer())
+      .post(SUBMIT_PATH)
+      .send({ ...validBody(), payload: { ...PAYLOAD_FIXTURE, ...retiredCapacity(733) } });
+
+    expect(res.status).toBe(201);
+    const queued = (registrationCreateSpy.mock.calls[0][0] as { data: { payload: unknown } }).data
+      .payload;
+    expect(mentionsRetiredCapacity(queued)).toBe(false);
+  });
+
   describe('website (pabra-display-changes FR-1)', () => {
     const queuedPayload = (): Record<string, unknown> =>
       (registrationCreateSpy.mock.calls[0][0] as { data: { payload: Record<string, unknown> } }).data

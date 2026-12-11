@@ -61,7 +61,6 @@ export interface AdminRegistrationPayload {
   crops: string[];
   /** Persisted to `Actor.otherCrops` on approval; published to `Public` once consent is `GRANTED` (`actors/public-profile-disclosure` FR-4). */
   otherCrops: string | null;
-  capacityTons: number;
   phone: string;
 }
 
@@ -123,7 +122,6 @@ interface RawRegistrationPayload {
   gpsLongitude?: number | null;
   crops: string[];
   otherCrops?: string | null;
-  capacityTons: number;
   phone: string;
 }
 
@@ -163,7 +161,6 @@ function toAdminRegistrationPayload(raw: RawRegistrationPayload): AdminRegistrat
     gpsLongitude: raw.gpsLongitude ?? null,
     crops: raw.crops,
     otherCrops: raw.otherCrops ?? null,
-    capacityTons: raw.capacityTons,
     phone: raw.phone,
   };
 }

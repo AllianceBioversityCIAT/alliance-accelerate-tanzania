@@ -123,11 +123,6 @@ export class ActorCreateDto {
   @Website()
   website?: string | null;
 
-  /** Capacity in tonnes — numeric, non-negative; `0` is valid. Required (FR-1, intake-contract.ts). */
-  @IsNumber()
-  @Min(0)
-  capacityTons!: number;
-
   /** Actor-declared free text, published (FR-4). Matches the `VARCHAR(300)` column. */
   @IsOptional()
   @IsString()

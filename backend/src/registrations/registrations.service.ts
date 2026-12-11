@@ -274,7 +274,6 @@ function buildStoredPayload(payload: RegistrationPayloadDto): Prisma.InputJsonVa
     gpsLongitude: payload.gpsLongitude ?? null,
     crops: payload.crops,
     otherCrops: payload.otherCrops ?? null,
-    capacityTons: payload.capacityTons,
     phone: formatPhoneFor(payload.country, payload.phone),
   } as unknown as Prisma.InputJsonValue;
 }

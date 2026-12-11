@@ -4,6 +4,7 @@ import { validate } from 'class-validator';
 import { ConsentMethod } from '@prisma/client';
 import { ActorCreateDto } from './actor-create.dto';
 import { ListQueryDto } from './list-query.dto';
+import { retiredCapacity } from '../../test/support/retired-capacity';
 import {
   invalidProps,
   validActorInput,
@@ -25,7 +26,7 @@ describe('ActorCreateDto', () => {
   });
 
   // T-1 (intake-required-fields) — "required fields only" now includes the
-  // intake contract's set (contactPerson, capacityTons, phone, email), not
+  // intake contract's set (contactPerson, phone, email), not
   // just identity/location. `crops` is `AdminActorCreateDto`'s field, tested
   // there.
   it('passes a minimal input (required fields only)', async () => {
@@ -36,7 +37,6 @@ describe('ActorCreateDto', () => {
       region: 'Dodoma',
       traderType: 'cooperative',
       contactPerson: 'Halima Mrisho',
-      capacityTons: 0,
       phone: '+255700000001',
       email: 'halima@example.com',
     });
@@ -60,7 +60,7 @@ describe('ActorCreateDto', () => {
 
   // T-1 (intake-required-fields) FR-1 — the same required set self-registration
   // enforces, now required on the admin-side base DTO too.
-  it.each(['contactPerson', 'capacityTons', 'phone', 'email'])(
+  it.each(['contactPerson', 'phone', 'email'])(
     'rejects a missing %s',
     async (field) => {
       const input = { ...validInput } as Record<string, unknown>;
@@ -70,10 +70,12 @@ describe('ActorCreateDto', () => {
     },
   );
 
-  // FR-1 "capacity of zero" scenario — self-registration accepts 0, and so must this path.
-  it('accepts capacityTons of exactly 0', async () => {
-    const dto = plainToInstance(ActorCreateDto, { ...validInput, capacityTons: 0 });
-    expect(await validate(dto)).toHaveLength(0);
+  // FR-5 5.1/5.2 — capacity is retired: a stale value is neither required nor
+  // rejected by the DTO (the global pipe's `whitelist` strips it, proven in the e2e spec).
+  it('a stale capacity value neither blocks nor is needed for validation', async () => {
+    const stale = plainToInstance(ActorCreateDto, { ...validInput, ...retiredCapacity(-1) });
+    expect(await validate(stale)).toHaveLength(0);
+    expect(await validate(plainToInstance(ActorCreateDto, validInput))).toHaveLength(0);
   });
 
   // FR-1 "same bounds" scenario — taken verbatim from self-registration (intake-contract.ts).
@@ -164,14 +166,6 @@ describe('ActorCreateDto', () => {
       email: 'not-an-email',
     });
     expect(await invalidProps(dto)).toContain('email');
-  });
-
-  it('rejects a negative capacity (−1 → invalid)', async () => {
-    const dto = plainToInstance(ActorCreateDto, {
-      ...validInput,
-      capacityTons: -1,
-    });
-    expect(await invalidProps(dto)).toContain('capacityTons');
   });
 
   it('rejects an out-of-set sex value', async () => {

@@ -62,7 +62,6 @@ import {
   isValidLongitude,
   normalizeSex,
   normalizeTraderType,
-  parseCapacityTons,
 } from '../common/normalize';
 import {
   countryByCode,
@@ -223,7 +222,6 @@ interface ActorScalarData {
    * form (`common/website.ts`); `undefined` for an empty cell.
    */
   website?: string;
-  capacityTons?: number;
   technicalSupport?: string;
   /**
    * `null` is meaningful here, not merely "absent": T-3 writes an explicit
@@ -691,23 +689,6 @@ export class ActorImportService {
       }
     }
 
-    // Capacity — required (FR-1). Blank → missing omission; non-blank,
-    // non-numeric → its own format error (design.md §4.1).
-    let capacityTons: number | undefined;
-    if (!cells.capacityTons) {
-      errors.push(...missingContractFieldErrors('capacityTons'));
-    } else {
-      const parsed = parseCapacityTons(cells.capacityTons);
-      if (parsed === null) {
-        errors.push({
-          field: 'capacityTons',
-          message: 'Capacity must be a number greater than or equal to 0.',
-        });
-      } else {
-        capacityTons = parsed;
-      }
-    }
-
     // Phone — required (`common/intake-contract.ts`, FR-1). A present value
     // that cannot be normalized fails the row like a blank one (ATP-90); extra
     // "/"-separated numbers after a valid first one still only warn.
@@ -882,7 +863,6 @@ export class ActorImportService {
           position: cells.position || undefined,
           marketLocation: cells.marketLocation || undefined,
           website,
-          capacityTons,
           technicalSupport: cells.technicalSupport || undefined,
           phone,
           email,

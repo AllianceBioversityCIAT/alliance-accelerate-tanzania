@@ -114,7 +114,6 @@ if (!DERIVED_REGION) {
 const REQUIRED_FIELDS_FILLER: CellMap = {
   country: 'TZ',
   contactPerson: 'Fixture Contact Person',
-  capacityTons: 10,
   phone: '0700000000',
   email: 'fixture@example.org',
   cropSorghum: 'YES',
@@ -298,7 +297,6 @@ function buildPrismaMock() {
         sex: null,
         position: null,
         marketLocation: null,
-        capacityTons: null,
         technicalSupport: null,
         phone: null,
         email: null,

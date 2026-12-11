@@ -236,10 +236,6 @@ export class RegistrationPayloadDto {
   @MaxLength(300)
   otherCrops?: string;
 
-  @IsNumber()
-  @Min(0)
-  capacityTons!: number;
-
   @IsString()
   @MinLength(1)
   @MaxLength(40)

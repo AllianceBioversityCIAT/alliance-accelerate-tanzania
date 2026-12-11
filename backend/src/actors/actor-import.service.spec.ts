@@ -153,7 +153,6 @@ describe('ActorImportService', () => {
           sex: null,
           position: null,
           marketLocation: null,
-          capacityTons: null,
           technicalSupport: null,
           phone: null,
           email: null,
@@ -339,8 +338,8 @@ describe('ActorImportService', () => {
       const b64 = await buildWorkbook([validRow()], { headers });
 
       await expect(service.run(previewDto(b64), 'sub-1')).rejects.toThrow(
-        // Website (v7) sits in column J, so Email moved from M to N.
-        'Column N should be "Email", found "E-mail address".',
+        // Website (v7) sits in column J and Capacity was retired, so Email is in column M.
+        'Column M should be "Email", found "E-mail address".',
       );
     });
 
@@ -351,8 +350,8 @@ describe('ActorImportService', () => {
 
       expect((error as Error).message).toContain('Column A should be "Trader Name", found "Foo".');
       expect((error as Error).message).toContain('Column C should be "Additional Actor Types", found an empty header.');
-      // 25 template columns (v7), 5 shown.
-      expect((error as Error).message).toMatch(/…and 20 more\./);
+      // 24 template columns (v7, Capacity retired), 5 shown.
+      expect((error as Error).message).toMatch(/…and 19 more\./);
       expect((error as Error).message).not.toContain('Column F');
     });
 
@@ -371,7 +370,7 @@ describe('ActorImportService', () => {
     it('reports field-level errors with row numbers and never echoes PII values', async () => {
       const b64 = await buildWorkbook([
         {
-          // T-4 — traderName/contactPerson/phone/capacityTons/email/crops all
+          // T-4 — traderName/contactPerson/phone/email/crops all
           // left blank too, on top of the pre-existing malformed fields, so
           // every one of the v4 required-set fields is independently proven
           // to redden here, not just the format checks T-6 already covered.
@@ -380,7 +379,6 @@ describe('ActorImportService', () => {
           country: 'TZ',
           region: 'Atlantis',
           email: 'super-secret-not-an-email',
-          capacityTons: -5,
           consentStatus: 'MAYBE',
           cropSorghum: 'PERHAPS',
         },
@@ -396,7 +394,6 @@ describe('ActorImportService', () => {
       // the set of DISTINCT fields named, not the raw error count.
       const fields = [...new Set((row.errors ?? []).map((e) => e.field))].sort();
       expect(fields).toEqual([
-        'capacityTons',
         'consentStatus',
         'contactPerson',
         'cropSorghum',
@@ -609,7 +606,7 @@ describe('ActorImportService', () => {
       expect(tx.actor.create).toHaveBeenCalledTimes(2);
     });
 
-    it('rejects a v6 workbook (no Website column) as out of date, writing no row (NFR-4)', async () => {
+    it('rejects a v6 workbook (no Website column, still has the Capacity column) as out of date, writing no row (NFR-4, FR-5 5.3)', async () => {
       const b64 = await buildWorkbook([validRow()], { instructionsVersion: 'v6' });
 
       await expect(service.run(commitDto(b64), 'sub-1')).rejects.toThrow(/out of date.*found v6, current is v7/);
@@ -2054,7 +2051,7 @@ describe('ActorImportService', () => {
 
   /**
    * T-4 (consent-intake/intake-required-fields) — the required set (FR-1):
-   * Contact Person, ≥1 crop, Capacity, Phone, Email. `validRow()` already
+   * Contact Person, ≥1 crop, Phone, Email (Capacity was retired, FR-5). `validRow()` already
    * fills every one of these; each test here blanks exactly ONE.
    */
   describe('required fields (FR-1, intake-required-fields, T-4)', () => {
@@ -2067,7 +2064,6 @@ describe('ActorImportService', () => {
     const BLANK_OVERRIDE_FOR: Record<IntakeRequiredField, CellMap> = {
       contactPerson: { contactPerson: '' },
       crops: { cropSorghum: 'NO' },
-      capacityTons: { capacityTons: '' },
       phone: { phone: '' },
       email: { email: '' },
     };
@@ -2084,14 +2080,6 @@ describe('ActorImportService', () => {
         expect(fields).toContain(field);
       },
     );
-
-    it('accepts a Capacity of exactly 0 (FR-1 "capacity of zero")', async () => {
-      const b64 = await buildWorkbook([validRow({ capacityTons: 0 })]);
-
-      const report = await service.run(previewDto(b64), 'sub-1');
-
-      expect(report.rows[0].outcome).toBe('create');
-    });
 
     it('accepts a row with exactly one crop selected', async () => {
       const b64 = await buildWorkbook([
@@ -2174,23 +2162,6 @@ describe('ActorImportService', () => {
         expect(rowMessages.length).toBeGreaterThan(0);
       },
     );
-
-    it('missing capacityTons: the import row message set equals AdminActorCreateDto\'s for the same omission', async () => {
-      const b64 = await buildWorkbook([validRow({ capacityTons: '' })]);
-      const report = await service.run(previewDto(b64), 'sub-1');
-      const rowMessages = (report.rows[0].errors ?? [])
-        .filter((e) => e.field === 'capacityTons')
-        .map((e) => e.message)
-        .sort();
-
-      const probe = plainToInstance(AdminActorCreateDto, { capacityTons: undefined });
-      const violations = validateSync(probe);
-      const match = violations.find((v) => v.property === 'capacityTons');
-      const adminMessages = Object.values(match?.constraints ?? {}).sort();
-
-      expect(rowMessages).toEqual(adminMessages);
-      expect(rowMessages.length).toBeGreaterThan(0);
-    });
 
     it('no crop selected: the import row message set equals AdminActorCreateDto\'s for crops: []', async () => {
       const b64 = await buildWorkbook([validRow({ cropSorghum: 'NO' })]);

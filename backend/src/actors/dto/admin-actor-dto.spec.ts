@@ -67,7 +67,7 @@ describe('AdminActorCreateDto', () => {
   });
 
   // T-1 — the required set self-registration enforces, now required here too.
-  it.each(['contactPerson', 'capacityTons', 'phone', 'email'])(
+  it.each(['contactPerson', 'phone', 'email'])(
     'rejects a missing %s',
     async (field) => {
       const input = { ...validInput, crops: ['sorghum'] } as Record<string, unknown>;

@@ -48,6 +48,11 @@ import { AdminRecipientResolver } from '../contact/admin-recipient.resolver';
 import { CONTACT_CATEGORIES } from '../contact/contact-categories';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AuthUser } from '../auth/auth.types';
+import {
+  RETIRED_CAPACITY_KEY,
+  STORED_CAPACITY_SENTINEL,
+  retiredCapacity,
+} from './support/retired-capacity';
 
 /**
  * `actors/registration-source-and-consent` T-9 — End-to-end PII-boundary +
@@ -153,6 +158,18 @@ function expectNoHiddenAdditionalTypes(wire: unknown): void {
   }
 }
 
+/**
+ * `pabra-display-changes` FR-5 / NFR-1 — capacity is retired: the column survives
+ * and `fixtureActor` / the consent fixture still HOLD one, so no public path may
+ * return it, by key or by value. Absence of a value nobody holds would pass
+ * vacuously (KZ-002), which is why the stored value is the distinctive
+ * {@link STORED_CAPACITY_SENTINEL}.
+ */
+function expectNoRetiredCapacity(wire: unknown): void {
+  expectNoPiiKeys(wire, [RETIRED_CAPACITY_KEY]);
+  expect(JSON.stringify(wire)).not.toContain(String(STORED_CAPACITY_SENTINEL));
+}
+
 /** A fully Prisma-shaped Actor row with EVERY PII field + full GPS populated. */
 function fixtureActor(
   overrides: Partial<Record<string, unknown>> = {},
@@ -182,7 +199,9 @@ function fixtureActor(
     technicalSupport: 'Needs cold storage',
     phone: '+255700000000',
     email: 'director@example.com',
-    capacityTons: 1850,
+    // `pabra-display-changes` FR-5 — STORED, never returned: every public path below
+    // must omit it by key and by value (see expectNoRetiredCapacity).
+    ...retiredCapacity(STORED_CAPACITY_SENTINEL),
     gpsLatitude: -3.3869,
     gpsLongitude: 36.683,
     gpsAltitude: 1400,
@@ -757,6 +776,8 @@ describe('PII boundary (HTTP e2e, in-memory Prisma)', () => {
         // `pabra-display-changes` FR-3 3.1 — no filter/page shape widens the
         // list into carrying an additional type either.
         expectNoHiddenAdditionalTypes(wire);
+        // FR-5 5.4 — nor the retired capacity, whatever the filter or page.
+        expectNoRetiredCapacity(wire);
       },
     );
 
@@ -773,6 +794,17 @@ describe('PII boundary (HTTP e2e, in-memory Prisma)', () => {
 
       expect(res.body.data.length).toBe(GRANTED.length);
       expectNoHiddenAdditionalTypes(JSON.parse(JSON.stringify(res.body)));
+    });
+
+    it('R5 no list item carries the retired capacity, by key and by value, though every actor holds one (5.4)', async () => {
+      for (const actor of ACTORS) {
+        expect(actor[RETIRED_CAPACITY_KEY]).toBe(STORED_CAPACITY_SENTINEL);
+      }
+
+      const res = await request(app.getHttpServer()).get('/api/v1/actors').expect(200);
+
+      expect(res.body.data.length).toBe(GRANTED.length);
+      expectNoRetiredCapacity(JSON.parse(JSON.stringify(res.body)));
     });
 
     // Scenario 3.2 — `actor-granted-1` is a `seed_company` that ALSO holds
@@ -1072,6 +1104,19 @@ describe('PII boundary (HTTP e2e, in-memory Prisma)', () => {
       expect(res.body.id).toBe('actor-granted-1');
       expect(res.body.traderType).toBe('seed_company'); // a live body, not a miss
       expectNoHiddenAdditionalTypes(JSON.parse(JSON.stringify(res.body)));
+    });
+
+    it('R5 detail carries no retired capacity, by key and by value, for an actor that holds one (5.4)', async () => {
+      const held = ACTORS.find((a) => a.id === 'actor-granted-1') as Record<string, unknown>;
+      expect(held[RETIRED_CAPACITY_KEY]).toBe(STORED_CAPACITY_SENTINEL);
+
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/actors/actor-granted-1')
+        .expect(200);
+
+      expect(res.body.id).toBe('actor-granted-1');
+      expect(res.body.traderType).toBe('seed_company'); // a live body, not a miss
+      expectNoRetiredCapacity(JSON.parse(JSON.stringify(res.body)));
     });
 
     // T-11/DD-1 — DIRECTION 1 (FR-1): every PUBLICLY_DISCLOSED_FIELDS member
@@ -1379,6 +1424,8 @@ describe('PII boundary (HTTP e2e, in-memory Prisma)', () => {
 
       expect(res.body.actorTypes).toBe(3);
       expectNoHiddenAdditionalTypes(JSON.parse(JSON.stringify(res.body)));
+      // FR-5 5.4 — the dashboard's numbers carry no capacity aggregate either.
+      expectNoRetiredCapacity(JSON.parse(JSON.stringify(res.body)));
     });
   });
 });
@@ -1614,7 +1661,9 @@ const REGISTRATION_FORBIDDEN_KEYS: readonly string[] = [
   'gpsLongitude',
   'crops',
   'otherCrops',
-  'capacityTons',
+  // The retired capacity: a LEGACY stored payload still holds one (the fixtures
+  // below), and no registration response may echo it under its own name (FR-5 5.6).
+  RETIRED_CAPACITY_KEY,
   'phone',
   // The OTP-verified submitter address as it names itself in the REQUEST —
   // never a legitimate RESPONSE key on any of this module's four paths.
@@ -1647,8 +1696,9 @@ interface RegistrationFixtureRow {
     gpsLongitude: number;
     crops: string[];
     otherCrops: string;
-    capacityTons: number;
     phone: string;
+    /** The retired capacity key, held by LEGACY stored payloads (see `retiredCapacity`). */
+    [retired: string]: unknown;
   };
   submitterEmail: string;
   emailVerifiedAt: Date;
@@ -1683,7 +1733,7 @@ const APPROVED_REGISTRATION_ROW: RegistrationFixtureRow = {
     gpsLongitude: 33.4601234,
     crops: ['sorghum'],
     otherCrops: 'Approved Fixture Other Crop — DO NOT LEAK',
-    capacityTons: 84213,
+    ...retiredCapacity(84213),
     phone: '+255700003001',
   },
   submitterEmail: 'approved-fixture-do-not-leak@example.com',
@@ -1718,7 +1768,7 @@ const REJECTED_REGISTRATION_ROW: RegistrationFixtureRow = {
     gpsLongitude: 35.7401234,
     crops: ['groundnut'],
     otherCrops: 'Rejected Fixture Other Crop — DO NOT LEAK',
-    capacityTons: 71349,
+    ...retiredCapacity(71349),
     phone: '+255700003002',
   },
   submitterEmail: 'rejected-fixture-do-not-leak@example.com',
@@ -1755,7 +1805,7 @@ const SUBMIT_PAYLOAD_FIXTURE = {
   gpsLongitude: 33.4612345,
   crops: ['sorghum'],
   otherCrops: 'Submit Fixture Other Crop — DO NOT LEAK',
-  capacityTons: 63187,
+  ...retiredCapacity(63187),
   phone: '+255700009911',
 };
 const SUBMIT_SUBMITTER_EMAIL = 'submit-fixture-do-not-leak@example.com';
@@ -1801,7 +1851,7 @@ function nonPublicValues(row: RegistrationFixtureRow): string[] {
     row.payload.marketLocation,
     row.payload.otherCrops,
     row.payload.phone,
-    row.payload.capacityTons,
+    row.payload[RETIRED_CAPACITY_KEY] as number,
     row.payload.gpsLatitude,
     row.payload.gpsLongitude,
   ];
@@ -1826,7 +1876,7 @@ const REGISTRATION_LEAKABLE_VALUES: readonly string[] = [
   SUBMIT_PAYLOAD_FIXTURE.marketLocation,
   SUBMIT_PAYLOAD_FIXTURE.otherCrops,
   SUBMIT_PAYLOAD_FIXTURE.phone,
-  String(SUBMIT_PAYLOAD_FIXTURE.capacityTons),
+  String((SUBMIT_PAYLOAD_FIXTURE as Record<string, unknown>)[RETIRED_CAPACITY_KEY]),
   String(SUBMIT_PAYLOAD_FIXTURE.gpsLatitude),
   String(SUBMIT_PAYLOAD_FIXTURE.gpsLongitude),
 ];
@@ -3125,6 +3175,8 @@ describe(
           expect(res.body.edition.sections.length).toBeGreaterThan(0);
           // FR-3 3.1: the previewed actor holds additional types; none is shown.
           expectNoHiddenAdditionalTypes(res.body.record);
+          // FR-5 5.4: the previewed actor holds a capacity (consentActorFixture); none is shown.
+          expectNoRetiredCapacity(res.body);
         },
       },
       [routeKey('POST', '/api/v1/consent/respond')]: {
@@ -3308,6 +3360,8 @@ describe(
       expect(res.status).toBe(200);
       expect(res.body.record.contactPerson).toBe('Neema Mushi'); // a live body, not a miss
       expectNoHiddenAdditionalTypes(res.body);
+      // FR-5 5.4 — the consent actor holds a stored capacity; the preview never shows it.
+      expectNoRetiredCapacity(res.body);
     });
   },
 );

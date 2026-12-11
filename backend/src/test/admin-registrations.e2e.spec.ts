@@ -9,6 +9,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ActingAdminResolver } from '../actors/acting-admin.resolver';
 import { MailService } from '../mail/mail.service';
 import { APPROVAL_ACKNOWLEDGEMENT_TEXT } from '../registrations/admin-registrations.service';
+import { mentionsRetiredCapacity, retiredCapacity } from './support/retired-capacity';
 import {
   admin,
   createRegistrationUpdateManyMock,
@@ -80,7 +81,8 @@ function registrationFixture(overrides: Partial<Record<string, unknown>> = {}): 
       gpsLongitude: 36.683,
       crops: ['sorghum', 'common_bean'],
       otherCrops: 'Sunflower',
-      capacityTons: 120,
+      // FR-5 5.6 — a LEGACY payload still holding the retired capacity.
+      ...retiredCapacity(120),
       phone: '+255700000000',
     },
     submitterEmail: 'director@example.com',
@@ -339,6 +341,8 @@ describe('Admin registrations approve e2e (HTTP + in-memory Prisma) — T-8, FR-
       // response, each landing in its own column.
       expect(actor.contactPerson).toBe('Grace Mushi');
       expect(actor.otherCrops).toBe('Sunflower');
+      // FR-5 5.6 — the legacy payload's capacity reaches neither the response nor the stored actor.
+      expect(mentionsRetiredCapacity(res.body.actor)).toBe(false);
       // NFR-2 — provenance carried verbatim from the stored acceptance.
       expect(actor.registrationSource).toBe('SELF_REGISTERED');
       expect(actor.consentStatus).toBe('GRANTED');

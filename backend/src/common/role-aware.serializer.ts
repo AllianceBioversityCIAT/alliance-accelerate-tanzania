@@ -39,7 +39,6 @@ export interface PublicActorListItem {
   region: string;
   district: string | null;
   traderType: string;
-  capacityTons: number | null;
   crops: string[];
   gps: { lat: number; long: number } | null;
   sex: string | null;
@@ -86,7 +85,6 @@ export interface SerializableActor extends ConsentBearer {
   region: string;
   district?: string | null;
   traderType: string;
-  capacityTons?: Prisma.Decimal | number | string | null;
   crops?: SerializableCropLink[] | null;
   sex?: string | null;
   otherCrops?: string | null;
@@ -138,7 +136,6 @@ export function toPublicListItem(
     region: actor.region,
     district: actor.district ?? null,
     traderType: actor.traderType,
-    capacityTons: toNullableNumber(actor.capacityTons),
     crops: mapCrops(actor.crops),
     gps: publicGps(actor),
     sex: actor.sex ?? null,
@@ -168,7 +165,6 @@ export function toPublicDetail(actor: SerializableActor): PublicActorDetail {
     region: listItem.region,
     district: listItem.district,
     traderType: listItem.traderType,
-    capacityTons: listItem.capacityTons,
     crops: listItem.crops,
     gps: listItem.gps,
     sex: listItem.sex,
@@ -192,17 +188,4 @@ function mapCrops(crops: SerializableCropLink[] | null | undefined): string[] {
   return crops
     .map((link) => link.crop?.name)
     .filter((name): name is string => typeof name === 'string');
-}
-
-/**
- * Convert a Prisma `Decimal` / number / numeric string to a finite number, or
- * `null`. Mirrors the policy's GPS conversion so public numerics never leak NaN.
- */
-function toNullableNumber(
-  value: Prisma.Decimal | number | string | null | undefined,
-): number | null {
-  if (value === null || value === undefined) return null;
-
-  const n = typeof value === 'number' ? value : Number(value.toString());
-  return Number.isFinite(n) ? n : null;
 }

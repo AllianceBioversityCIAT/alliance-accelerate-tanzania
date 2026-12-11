@@ -78,7 +78,6 @@ function reloadDetailRow(overrides: Partial<Record<string, unknown>> = {}) {
       contactPerson: 'Grace Mushi',
       region: 'Arusha',
       crops: ['sorghum'],
-      capacityTons: 50,
       phone: '+255712345678',
     },
     createdAt: new Date('2026-01-01T00:00:00Z'),

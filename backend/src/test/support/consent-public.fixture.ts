@@ -16,6 +16,7 @@ import { ConsentMethod, ConsentRequestStatus, ConsentStatus, RegistrationSource 
 import { NEVER_PUBLIC_FIELDS } from '../../common/pii-consent.policy';
 import { hashConsentToken } from '../../consent-requests/consent-token.util';
 import { ConsentRequestMockRow, createConsentRequestMock } from './consent-request.mock';
+import { STORED_CAPACITY_SENTINEL, retiredCapacity } from './retired-capacity';
 
 export const CONSENT_ACTOR_ID = 'consent-actor-1';
 /** A second actor, so an Accept in one test can never change the actor another test previews. */
@@ -58,7 +59,9 @@ export function consentActorFixture(overrides: Record<string, unknown> = {}): Re
     technicalSupport: 'Needs a threshing machine (consent-fixture)',
     phone: '+255755000111',
     email: 'actor-record@consent-fixture.example',
-    capacityTons: 640,
+    // FR-5 — STORED, never shown: the previewed actor still holds a capacity, so
+    // its absence from the consent view is a decision the code made (NFR-1).
+    ...retiredCapacity(STORED_CAPACITY_SENTINEL),
     gpsLatitude: -6.8211,
     gpsLongitude: 37.6616,
     gpsAltitude: 1526.4,

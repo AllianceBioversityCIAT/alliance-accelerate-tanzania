@@ -55,7 +55,6 @@ async function upsertActor(
     region: actor.region,
     district: actor.district,
     traderType: actor.traderType,
-    capacityTons: new Prisma.Decimal(actor.capacityTons),
     gpsLatitude: new Prisma.Decimal(actor.gpsLatitude),
     gpsLongitude: new Prisma.Decimal(actor.gpsLongitude),
     phone: actor.phone,

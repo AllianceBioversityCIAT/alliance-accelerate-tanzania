@@ -1,5 +1,6 @@
 import { RegistrationStatus } from '@prisma/client';
 import { DuplicateCandidate } from '../duplicate-detection.service';
+import { retiredCapacity } from '../../test/support/retired-capacity';
 import {
   AdminRegistrationSourceRow,
   toAdminRegistrationDetail,
@@ -31,7 +32,9 @@ function fixtureRow(
       gpsLongitude: 33.4607,
       crops: ['sorghum', 'groundnut'],
       otherCrops: 'Sunflower',
-      capacityTons: 120,
+      // FR-5 5.6 — a LEGACY payload still holding the retired capacity; the
+      // serializer's literal pick below must not echo it (toEqual is exact).
+      ...retiredCapacity(120),
       phone: '+255700000000',
     },
     createdAt: new Date('2026-03-01T08:00:00.000Z'),
@@ -71,7 +74,6 @@ describe('toAdminRegistrationDetail — FR-10 scenarios 1, 2', () => {
         gpsLongitude: 33.4607,
         crops: ['sorghum', 'groundnut'],
         otherCrops: 'Sunflower',
-        capacityTons: 120,
         phone: '+255700000000',
       });
     });
@@ -111,7 +113,6 @@ describe('toAdminRegistrationDetail — FR-10 scenarios 1, 2', () => {
           contactPerson: 'Someone',
           region: 'Dodoma',
           crops: ['sorghum'],
-          capacityTons: 10,
           phone: '+255700000001',
           // position, district, marketLocation, website, sex, gpsLatitude,
           // gpsLongitude, otherCrops all omitted — optional in the DTO

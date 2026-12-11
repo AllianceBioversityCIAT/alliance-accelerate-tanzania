@@ -46,14 +46,15 @@ import { AFRICAN_COUNTRIES } from './geo/countries';
  * Region dropdown now lists only the regions of that row's country.
  *
  * v6 → v7 (pabra-display-changes, DD-7): optional "Website" column inserted
- * after Position (validated by `common/website.ts`). ONE bump for the whole
- * spec: the capacity column is removed by a later task of the same spec, which
- * regenerates the asset and keeps `v7` — no `v7` asset leaves the branch in
- * between. v6 files are rejected as out of date. */
+ * after Position (validated by `common/website.ts`) and the "Capacity
+ * (tonnes)" column removed (FR-5, retired 2026-12-11). ONE bump for the whole
+ * spec (DD-7): the capacity removal regenerated the asset and kept `v7` — no
+ * `v7` asset ever left the branch in between. v6 files, which still carry the
+ * Capacity column, are rejected as out of date. */
 export const TEMPLATE_VERSION = 'v7';
 
 /**
- * Required flags for the four intake-contract scalars this template carries
+ * Required flags for the three intake-contract scalars this template carries
  * (`crops` has no single template column — it is the three YES/NO columns
  * below, enforced as "at least one" at row-validation time, not per-column).
  * Derived from the ONE declaration (`intake-contract.ts`, NFR-1) rather than a
@@ -182,12 +183,6 @@ export const TEMPLATE_COLUMNS: readonly TemplateColumn[] = [
     field: 'website',
     required: false,
     format: 'Optional. e.g. https://example.org',
-  },
-  {
-    header: 'Capacity (tonnes)',
-    field: 'capacityTons',
-    required: CONTRACT_REQUIRED.has('capacityTons'),
-    format: 'Number ≥ 0 in tonnes, e.g. 1250.5',
   },
   { header: 'Technical Support', field: 'technicalSupport', required: false },
   {

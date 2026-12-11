@@ -48,7 +48,6 @@ function fixtureActor(overrides: Partial<Record<string, unknown>> = {}) {
     phone: '+255700000000',
     email: 'director@example.com',
     technicalSupport: 'Needs cold storage',
-    capacityTons: 1850,
     gpsLatitude: -3.3869,
     gpsLongitude: 36.683,
     gpsAltitude: 1400,

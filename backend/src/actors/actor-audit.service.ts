@@ -66,7 +66,6 @@ const AUDITABLE_FIELDS = [
   // like every field above: an update that changes only it must write an audit
   // row, and every snapshot must carry it.
   'website',
-  'capacityTons',
   'technicalSupport',
   'phone',
   'email',
@@ -91,7 +90,6 @@ type AuditableField = (typeof AUDITABLE_FIELDS)[number];
  * keeps exact precision (no float drift) (design §2).
  */
 const DECIMAL_FIELDS: readonly AuditableField[] = [
-  'capacityTons',
   'gpsLatitude',
   'gpsLongitude',
   'gpsAltitude',

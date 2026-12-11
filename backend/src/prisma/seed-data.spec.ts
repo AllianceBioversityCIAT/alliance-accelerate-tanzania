@@ -19,7 +19,6 @@ import {
   isValidLongitude,
   normalizeRegion,
   normalizeTraderType,
-  parseCapacityTons,
 } from '../common/normalize';
 import {
   PUBLIC_SEED_ACTORS,
@@ -82,7 +81,7 @@ describe('Seed dataset shape (FR-8 / DD-4, no DB)', () => {
     }
   });
 
-  it('every actor has valid GPS inside Tanzania and a valid capacity', () => {
+  it('every actor has valid GPS inside Tanzania', () => {
     for (const actor of SEED_ACTORS) {
       expect(isValidLatitude(actor.gpsLatitude)).toBe(true);
       expect(isValidLongitude(actor.gpsLongitude)).toBe(true);
@@ -93,10 +92,6 @@ describe('Seed dataset shape (FR-8 / DD-4, no DB)', () => {
         TANZANIA_BOUNDS.longMin,
       );
       expect(actor.gpsLongitude).toBeLessThanOrEqual(TANZANIA_BOUNDS.longMax);
-
-      const capacity = parseCapacityTons(actor.capacityTons);
-      expect(capacity).not.toBeNull();
-      expect(capacity).toBeGreaterThanOrEqual(0);
     }
   });
 
