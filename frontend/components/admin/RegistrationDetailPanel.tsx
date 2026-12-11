@@ -168,6 +168,7 @@ function buildPayloadRows(detail: AdminRegistrationDetail): PayloadFieldRow[] {
     { key: 'position', label: 'Position', value: formatValue(payload.position) },
     { key: 'district', label: 'District', value: formatValue(payload.district) },
     { key: 'marketLocation', label: 'Market location', value: formatValue(payload.marketLocation) },
+    { key: 'website', label: 'Website', value: formatValue(payload.website) },
     { key: 'sex', label: 'Sex', value: formatValue(payload.sex) },
     { key: 'country', label: 'Country', value: formatValue(countryName(payload.country) || null) },
     { key: 'region', label: 'Region', value: formatValue(payload.region) },

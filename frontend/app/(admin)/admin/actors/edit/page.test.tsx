@@ -150,6 +150,7 @@ function buildActor(overrides: Partial<AdminActor>): AdminActor {
     sex: null,
     position: null,
     marketLocation: null,
+    website: null,
     capacityTons: 100,
     otherCrops: null,
     technicalSupport: null,

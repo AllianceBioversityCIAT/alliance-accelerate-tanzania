@@ -913,3 +913,28 @@ describe('RegistrationForm — other actor types', () => {
     });
   });
 });
+
+describe('RegistrationForm — website (pabra-display-changes FR-1)', () => {
+  it('is an optional url input in the Identity fieldset', () => {
+    render(<RegistrationForm onValidated={jest.fn()} />);
+    const input = screen.getByLabelText(/website/i);
+    expect(input).toHaveAttribute('type', 'url');
+    expect(input).toHaveAttribute('inputmode', 'url');
+    expect(input).not.toBeRequired();
+  });
+
+  it('sends the trimmed website in the emitted payload, and omits the key when blank', async () => {
+    const user = userEvent.setup();
+    const onValidated = jest.fn();
+    render(<RegistrationForm onValidated={onValidated} />);
+    await fillMinimalValidForm(user);
+    fireEvent.click(screen.getByRole('button', { name: /continue to verification/i }));
+    const blank = onValidated.mock.calls[0][0] as RegistrationPayloadInput;
+    expect('website' in JSON.parse(JSON.stringify(blank))).toBe(false);
+
+    fireEvent.change(screen.getByLabelText(/website/i), { target: { value: '  example.org/seeds  ' } });
+    fireEvent.click(screen.getByRole('button', { name: /continue to verification/i }));
+    const filled = onValidated.mock.calls[1][0] as RegistrationPayloadInput;
+    expect(filled.website).toBe('example.org/seeds');
+  });
+});

@@ -122,6 +122,8 @@ export interface AdminRegistrationPayload {
   position: string | null;
   district: string | null;
   marketLocation: string | null;
+  /** Stored canonical form, or `null`; copied to `Actor.website` on approval. */
+  website: string | null;
   sex: string | null;
   country: string;
   region: string;

@@ -126,6 +126,7 @@ function buildDetail(overrides: Partial<AdminRegistrationDetail> = {}): AdminReg
       position: null,
       district: null,
       marketLocation: null,
+      website: null,
       sex: null,
       region: 'Arusha',
       country: 'TZ',

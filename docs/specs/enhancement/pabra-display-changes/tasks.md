@@ -53,7 +53,7 @@ T-1 is parallel-safe with everything. All other backend tasks share `role-aware.
       Skills: nestjs-expert, api-design-principles, tdd, systematic-debugging (if a red does not match).
       Done when: Verify green; falsifiers (a) and (b) run and red (quoted); the migration SQL is one `ADD COLUMN` (quoted); the asset is regenerated and the byte-stability test passes; `git diff --stat` shows no change to `role-aware.serializer.ts` or `pii-consent.policy.ts`.
 
-- [ ] T-3 Collect the website in the admin and registration UIs  (deps: T-2)
+- [x] T-3 Collect the website in the admin and registration UIs  (deps: T-2)
       Scope: `lib/api/actors-admin.ts`, `registrations.ts`, `registrations-admin.ts`: add `website`. `ActorForm.tsx`: optional "Website" input in the identity group (`type="url"`, `inputMode="url"`); a server `details` error on `website` shows inline. `RegistrationForm.tsx`: the same, in the Identity fieldset. `RegistrationDetailPanel.tsx`: a "Website" row. Admin actor detail shows it where the admin shows identity fields.
       Design route: existing form components (Input with label and error slot, `docs/ux-ui/design.md` §8) · platform: web.
       Traces: FR-1 (1.1 admin detail shows it, 1.3 error surfaced inline, 1.6 entry); design §5.4 Forms/Admin rows
@@ -68,7 +68,7 @@ T-1 is parallel-safe with everything. All other backend tasks share `role-aware.
       Skills: vercel-react-best-practices, tailwind-design-system, react-doctor.
       Done when: Verify green; both falsifiers run and red (quoted); evidence sentence: "Built with the existing Input component and §7 tokens."
 
-- [ ] T-4 Hide additional types from every public path (backend)  (deps: T-2)
+- [~] T-4 Hide additional types from every public path (backend)  (deps: T-2)
       Scope: `role-aware.serializer.ts`: drop `additionalTraderTypes` from `toPublicListItem` and `toPublicDetail` (and their types). `actors.service.ts`: public `roleFilter` becomes `{ traderType: query.role }`, and the public select drops `additionalTypes`. `metrics.service.ts`: remove the `actorAdditionalType.groupBy` query; `actorTypes` = distinct main types. `pii-boundary.spec.ts`: assert `additionalTraderTypes` absent by key on list, detail, consent view and `/metrics`. Update the pinned specs: `role-aware.serializer.spec.ts` key sets (`:90, :110`, `:143`), `actors.service.spec.ts` `FILTERED_WHERE`, `metrics.service.spec.ts` (`:31, :64, :156`). Admin code (`admin-actor-where.util.ts`, admin serializers, registration queue filter) untouched.
       Backend route: `nestjs-expert`, `api-design-principles` · test-first (`tdd`) for filter and metrics.
       Traces: FR-3 (3.1, 3.2, 3.3 incl. BUT, 3.5 incl. AND IT MUST), NFR-1 (types half); design §3, §4 rows Serializers/actors.service/metrics/Admin filters, DD-3, P-6, P-9

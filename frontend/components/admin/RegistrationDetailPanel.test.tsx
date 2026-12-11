@@ -110,6 +110,7 @@ function buildDetail(overrides: Partial<AdminRegistrationDetail> = {}): AdminReg
       position: 'Operations Manager',
       district: 'Arusha Urban',
       marketLocation: 'Kilombero Market',
+      website: 'https://meru-agro.example',
       sex: 'female',
       region: 'Arusha',
       country: 'TZ',
@@ -173,6 +174,7 @@ describe('RegistrationDetailPanel', () => {
     expect(screen.getByText('Operations Manager')).toBeInTheDocument();
     expect(screen.getByText('Arusha Urban')).toBeInTheDocument();
     expect(screen.getByText('Kilombero Market')).toBeInTheDocument();
+    expect(screen.getByText('https://meru-agro.example')).toBeInTheDocument();
     expect(screen.getByText('Sesame')).toBeInTheDocument();
     expect(screen.getByText('+255700000000')).toBeInTheDocument();
 

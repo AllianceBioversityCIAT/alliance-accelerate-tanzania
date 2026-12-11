@@ -143,6 +143,7 @@ interface FormValues {
   region: string;
   district: string;
   marketLocation: string;
+  website: string;
   gpsLatitude: string;
   gpsLongitude: string;
   capacityTons: string;
@@ -227,6 +228,7 @@ function toFormValues(actor?: AdminActor): FormValues {
       region: '',
       district: '',
       marketLocation: '',
+      website: '',
       gpsLatitude: '',
       gpsLongitude: '',
       capacityTons: '',
@@ -254,6 +256,7 @@ function toFormValues(actor?: AdminActor): FormValues {
     region: actor.region,
     district: actor.district ?? '',
     marketLocation: actor.marketLocation ?? '',
+    website: actor.website ?? '',
     gpsLatitude: actor.gpsLatitude?.toString() ?? '',
     gpsLongitude: actor.gpsLongitude?.toString() ?? '',
     capacityTons: actor.capacityTons?.toString() ?? '',
@@ -609,6 +612,7 @@ function buildDto(
     sex: values.sex || null,
     position: values.position.trim() || null,
     marketLocation: values.marketLocation.trim() || null,
+    website: values.website.trim() || null,
     capacityTons: values.capacityTons.trim() ? Number(values.capacityTons) : null,
     otherCrops: values.otherCrops.trim() || null,
     technicalSupport: values.technicalSupport.trim() || null,
@@ -964,7 +968,7 @@ export default function ActorForm({
   const renderInput = (
     field: keyof FormValues,
     label: string,
-    type: 'text' | 'email' | 'number' | 'date' = 'text',
+    type: 'text' | 'email' | 'number' | 'date' | 'url' = 'text',
     required = false,
     hint?: string,
     maxLength?: number,
@@ -981,6 +985,7 @@ export default function ActorForm({
           onChange={(e) => setField(field, e.target.value as FormValues[typeof field])}
           disabled={loading}
           maxLength={maxLength}
+          inputMode={type === 'url' ? 'url' : undefined}
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={[hint ? `${id}-hint` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined}
           className={inputClasses(!!error)}
@@ -1177,6 +1182,7 @@ export default function ActorForm({
               )}
               {renderSelect('sex', 'Sex', SEX_OPTIONS)}
               {renderInput('position', 'Position')}
+              {renderInput('website', 'Website', 'url')}
               <div className="sm:col-span-2 lg:col-span-3">
                 <AdditionalTypesField
                   baseId={baseId}

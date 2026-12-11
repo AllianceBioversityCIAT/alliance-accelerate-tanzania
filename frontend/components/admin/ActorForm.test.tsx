@@ -82,7 +82,7 @@ jest.mock('@/components/map/CoordinatePicker', () =>
 
 import React from 'react';
 import type { CoordinatePickerStubProps } from '@/test-utils/coordinate-picker-stub';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe, toHaveNoViolations } from 'jest-axe';
 
@@ -114,6 +114,7 @@ const ADMIN_ACTOR: AdminActor = {
   sex: 'F',
   position: 'Manager',
   marketLocation: 'Mbeya Central Market',
+  website: 'https://mbeyaseeds.example',
   capacityTons: 500,
   technicalSupport: 'extension_officer',
   phone: '+255123456789',
@@ -1051,6 +1052,65 @@ describe('ActorForm — contact person and other crops (FR-4)', () => {
     await waitFor(() => expect(createActor).toHaveBeenCalledTimes(1));
     const dto = jest.mocked(createActor).mock.calls[0][0];
     expect(dto.otherCrops).toBeNull();
+  });
+});
+
+describe('ActorForm — website (pabra-display-changes FR-1)', () => {
+  it('renders an optional url Website input, prefilled from the actor in edit mode (1.1)', () => {
+    renderForm({ mode: 'edit', initialValues: ADMIN_ACTOR });
+    const input = screen.getByLabelText(/website/i);
+    expect(input).toHaveAttribute('type', 'url');
+    expect(input).toHaveAttribute('inputmode', 'url');
+    expect(input).not.toBeRequired();
+    expect(input).toHaveValue(ADMIN_ACTOR.website);
+  });
+
+  it('submits the trimmed website in the create payload (1.6)', async () => {
+    const user = userEvent.setup();
+    jest.mocked(createActor).mockResolvedValue(CREATE_RESULT);
+    renderForm();
+    await fillRequiredFields(user);
+    fireEvent.change(screen.getByLabelText(/website/i), { target: { value: '  example.org/seeds  ' } });
+    submitForm();
+
+    await waitFor(() => expect(createActor).toHaveBeenCalledTimes(1));
+    expect(jest.mocked(createActor).mock.calls[0][0].website).toBe('example.org/seeds');
+  });
+
+  it('submits website: null when blank, and the edited value on update', async () => {
+    const user = userEvent.setup();
+    jest.mocked(createActor).mockResolvedValue(CREATE_RESULT);
+    renderForm();
+    await fillRequiredFields(user);
+    submitForm();
+    await waitFor(() => expect(createActor).toHaveBeenCalledTimes(1));
+    expect(jest.mocked(createActor).mock.calls[0][0].website).toBeNull();
+
+    jest.mocked(updateActor).mockResolvedValue(ADMIN_ACTOR);
+    cleanup();
+    renderForm({ mode: 'edit', initialValues: ADMIN_ACTOR });
+    fireEvent.change(screen.getByLabelText(/website/i), { target: { value: 'https://new.example' } });
+    submitForm();
+    await waitFor(() => expect(updateActor).toHaveBeenCalledTimes(1));
+    expect(jest.mocked(updateActor).mock.calls[0][1].website).toBe('https://new.example');
+  });
+
+  it('shows a server 400 on website inline under the Website input (1.3)', async () => {
+    const user = userEvent.setup();
+    jest.mocked(createActor).mockRejectedValue(
+      new ApiError(400, 'Validation failed', [
+        { field: 'website', message: 'Website must be a valid address.' },
+      ]),
+    );
+    renderForm();
+    await fillRequiredFields(user);
+    fireEvent.change(screen.getByLabelText(/website/i), { target: { value: 'not a site' } });
+    submitForm();
+
+    await waitFor(() =>
+      expect(getFieldError(/website/i)?.textContent).toMatch(/valid address/i),
+    );
+    expect(screen.getByLabelText(/website/i)).toHaveAttribute('aria-invalid', 'true');
   });
 });
 

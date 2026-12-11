@@ -85,7 +85,7 @@ PABRA asked for three display changes (comments 1a, 1c, 4a). An actor's **websit
   - **Scenario 4.1:** GIVEN an actor with crops `bean, sorghum` and other crops `Maize, Cassava` WHEN its profile renders THEN Market Activity shows the two chips followed by "Other crops: Maize, Cassava". AND IT MUST appear after the chips in document order.
   - **Scenario 4.2 (none):** GIVEN an actor with no other crops WHEN the profile renders THEN no "Other crops" line is shown. BUT the chips MUST still show.
   - **Scenario 4.3 (only other crops):** GIVEN an actor with no main crop and with other crops WHEN the profile renders THEN the "No crops listed." message is not shown and the other crops line is.
-  - **Scenario 4.4 (moved, not duplicated):** GIVEN any actor WHEN the profile renders THEN the text "Other crops" appears exactly once on the page.
+  - **Scenario 4.4 (moved, not duplicated):** GIVEN any actor with other crops WHEN the profile renders THEN the text "Other crops" appears exactly once on the page. *(Amended 2026-12-11, T-1 execution, user-approved: "any actor" contradicted Scenario 4.2, which requires no "Other crops" text when the actor has none.)*
 - **PII/RBAC impact:** None. `otherCrops` is already disclosed, and this is a layout change.
 
 ### FR-5: Capacity is retired

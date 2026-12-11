@@ -144,6 +144,7 @@ const FIELD_LABELS: Record<keyof FormValues, string> = {
   position: 'Position',
   district: 'District',
   marketLocation: 'Market location',
+  website: 'Website',
   sex: 'Sex',
   country: 'Country',
   region: 'Region',
@@ -173,6 +174,7 @@ export interface FormValues {
   position: string;
   district: string;
   marketLocation: string;
+  website: string;
   sex: string;
   country: string;
   region: string;
@@ -220,6 +222,7 @@ export interface RegistrationPayloadInput {
   position?: string;
   district?: string;
   marketLocation?: string;
+  website?: string;
   sex?: string;
   country: string;
   region: string;
@@ -305,6 +308,7 @@ function toFormValues(restored?: FormValues): FormValues {
     position: '',
     district: '',
     marketLocation: '',
+    website: '',
     sex: '',
     country: '',
     region: '',
@@ -366,6 +370,7 @@ function buildPayload(values: FormValues): RegistrationPayloadInput {
     position: trimmedOrUndefined(values.position),
     district: trimmedOrUndefined(values.district),
     marketLocation: trimmedOrUndefined(values.marketLocation),
+    website: trimmedOrUndefined(values.website),
     sex: values.sex || undefined,
     country: values.country,
     region: values.region,
@@ -639,7 +644,7 @@ export default function RegistrationForm({
   const renderInput = (
     field: keyof FormValues,
     label: string,
-    type: 'text' | 'number' | 'email' = 'text',
+    type: 'text' | 'number' | 'email' | 'url' = 'text',
     required = false,
     hint?: string,
     // FR-5: an extra id to append to aria-describedby, ALONGSIDE the field's
@@ -663,6 +668,7 @@ export default function RegistrationForm({
           // already sets `autoComplete="email"` (StatusLookupForm, the auth
           // forms), and this was the one place it was missing.
           autoComplete={AUTOCOMPLETE_HINTS[field]}
+          inputMode={type === 'url' ? 'url' : undefined}
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={
             [hint ? `${id}-hint` : '', extraDescribedBy ?? '', error ? `${id}-error` : '']
@@ -728,6 +734,7 @@ export default function RegistrationForm({
               Object.entries(ROLES).map(([value, meta]) => ({ value, label: meta.label })),
               true,
             )}
+            {renderInput('website', 'Website', 'url')}
             <div className="lg:col-span-2">
               <AdditionalTypesField
                 baseId={baseId}
