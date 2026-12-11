@@ -37,6 +37,13 @@ export interface DisplayPosition {
   long: number;
 }
 
+/** Ordinal id comparison — not localeCompare, whose locale-dependent order would break the deterministic spread (FR-4 4.2). */
+function compareIds(a: string, b: string): number {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+}
+
 /**
  * Returns the display position per actor id (actors without `gps` are omitted).
  *
@@ -73,7 +80,7 @@ export function spreadSharedPoints(
       continue;
     }
 
-    const sorted = [...group].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const sorted = [...group].sort((a, b) => compareIds(a.id, b.id));
     const { lat, long } = sorted[0];
 
     // Occupants per ring: fill inner to outer; overflow lands on the last ring.
