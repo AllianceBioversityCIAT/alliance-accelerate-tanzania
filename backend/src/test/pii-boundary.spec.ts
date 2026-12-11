@@ -36,6 +36,7 @@ import { hashConsentToken } from '../consent-requests/consent-token.util';
 import { ActingAdminResolver } from '../actors/acting-admin.resolver';
 import {
   CONSENT_ACTOR_2_ID,
+  CONSENT_ACTOR_WEBSITE,
   CONSENT_NEVER_PUBLIC_VALUES,
   neverPublicValues,
   buildConsentPublicHarness,
@@ -172,6 +173,9 @@ function fixtureActor(
     // per field is recorded where each one is swept, not restated here.
     sex: 'M',
     otherCrops: 'Sesame, chia',
+    // `pabra-display-changes` FR-2 — disclosed on the list AND the detail read
+    // (DD-2), outside the contact block. The stored (canonical) form.
+    website: 'https://meru-seeds.example.org/',
     position: 'Director',
     marketLocation: 'Arusha Central Market',
     contactPerson: 'Amina Juma',
@@ -216,6 +220,9 @@ const ACTORS: Record<string, unknown>[] = [
     traderName: 'Dodoma Farmers Cooperative',
     region: 'Dodoma',
     traderType: 'cooperative',
+    // FR-2: its own website, so a list item that carried another actor's (or a
+    // fixture default) is caught by value, not only by key.
+    website: 'https://dodoma-coop.example.org/',
     gpsLatitude: -6.173,
     gpsLongitude: 35.7416,
     crops: [{ crop: { name: 'groundnut' } }],
@@ -226,6 +233,9 @@ const ACTORS: Record<string, unknown>[] = [
     traderName: 'Mbeya Seed NGO',
     region: 'Mbeya',
     traderType: 'ngo',
+    // FR-2 2.4 (backend half): a GRANTED actor with NO website — the key must
+    // still be on the wire, `null`, never omitted.
+    website: null,
     gpsLatitude: -8.9094,
     gpsLongitude: 33.4608,
     crops: [{ crop: { name: 'common_bean' } }],
@@ -246,6 +256,9 @@ const ACTORS: Record<string, unknown>[] = [
     // unmistakably this row and not `actor-denied-1`.
     sex: 'F',
     otherCrops: 'Bambara groundnut',
+    // `pabra-display-changes` FR-2 2.2 — own, distinctive website: a by-value
+    // absence check whose non-granted fixture held none would prove nothing.
+    website: 'https://hidden-unknown.example/',
     position: 'Iringa Offtake Coordinator',
     marketLocation: 'Iringa Municipal Market',
     contactPerson: 'Halima Mrisho',
@@ -267,6 +280,8 @@ const ACTORS: Record<string, unknown>[] = [
     // actually falsifiable rather than trivially true.
     sex: 'Other',
     otherCrops: 'Cassava',
+    // FR-2 2.2 — same rationale as `actor-unknown-1`'s website above.
+    website: 'https://hidden-denied.example/',
     position: 'Tanga Market Trader',
     marketLocation: 'Tanga Central Market',
     contactPerson: 'Juma Kombo',
@@ -787,6 +802,66 @@ describe('PII boundary (HTTP e2e, in-memory Prisma)', () => {
       expect(byMain.body.data.map((a: { id: string }) => a.id)).toContain('actor-granted-1');
       expect(byMain.body.total).toBe(1);
     });
+
+    // `pabra-display-changes` FR-2 Scenario 2.1 on the LIST read (gate P-12: YES,
+    // `execution.md`; DD-2). `website` is disclosed on the list, outside the
+    // contact block, so the map and the dashboard can show it. Each GRANTED
+    // fixture's expected value is read off the fixture (`ACTORS`), never retyped,
+    // except the first, which is ALSO pinned to the literal Scenario 2.1 names
+    // so a fixture edit cannot silently drag the assertion along with it.
+    // The fixtures differ on purpose — two distinct sites and one actor with
+    // none — so a list item carrying another actor's website, or a default, or
+    // an omitted key, fails by value or by key rather than passing together.
+    //
+    // Falsifying mutations (run, T-5): omit `website` from `toPublicListItem`
+    // → every `toBe` below reddens; add `website` to CONTACT_BLOCK_FIELDS →
+    // the contact-block key sweeps above redden (the list now carries
+    // a "contact" key) and so does the policy spec's pin. The serializer picks
+    // by field name and never consults CONTACT_BLOCK_FIELDS, so that mutation
+    // does NOT make THIS test red — the sweeps are what catch it.
+    it('R5 every GRANTED list item carries website, by value, and null when the actor has none (2.1)', async () => {
+      const websites = GRANTED.map((a) => a.website);
+      // Non-vacuity: the fixture holds two distinct sites and one null. A
+      // fixture without all three states could not tell a wrong-actor value or
+      // an omitted key apart from a correct one.
+      expect(websites.filter((w) => typeof w === 'string')).toHaveLength(2);
+      expect(new Set(websites.filter((w) => typeof w === 'string')).size).toBe(2);
+      expect(websites.filter((w) => w === null)).toHaveLength(1);
+      expect(GRANTED.find((a) => a.id === 'actor-granted-1')!.website).toBe(
+        'https://meru-seeds.example.org/',
+      );
+
+      const res = await request(app.getHttpServer()).get('/api/v1/actors').expect(200);
+      expect(res.body.data).toHaveLength(GRANTED.length);
+
+      for (const fixture of GRANTED) {
+        const item = res.body.data.find((a: { id: string }) => a.id === fixture.id);
+        expect(item).toBeDefined();
+        expect(Object.prototype.hasOwnProperty.call(item, 'website')).toBe(true);
+        expect(item.website).toBe(fixture.website);
+      }
+      const first = res.body.data.find((a: { id: string }) => a.id === 'actor-granted-1');
+      expect(first.website).toBe('https://meru-seeds.example.org/');
+    });
+
+    // The list carries EVERY disclosed field that is not in the contact block
+    // (derived from the policy constants, not retyped): the classification the
+    // policy states is what the wire shows, so a future disclosed non-contact
+    // field that the list projection forgets fails here by name.
+    it('R5 the list carries every PUBLICLY_DISCLOSED_FIELDS member outside CONTACT_BLOCK_FIELDS, and `website` is one (2.1, DD-2)', async () => {
+      const listFields = PUBLICLY_DISCLOSED_FIELDS.filter(
+        (f) => !(CONTACT_BLOCK_FIELDS as readonly string[]).includes(f),
+      );
+      expect(listFields).toContain('website');
+
+      const res = await request(app.getHttpServer()).get('/api/v1/actors').expect(200);
+      expect(res.body.data.length).toBeGreaterThan(0);
+      for (const item of res.body.data) {
+        for (const field of listFields) {
+          expect(Object.prototype.hasOwnProperty.call(item, field)).toBe(true);
+        }
+      }
+    });
   });
 
   // T-11/DD-10 — DIRECTION 3 (FR-2): no field of EITHER non-granted fixture
@@ -819,7 +894,11 @@ describe('PII boundary (HTTP e2e, in-memory Prisma)', () => {
      * for ANY actor, granted or not (they are structurally absent per
      * CONTACT_BLOCK_FIELDS/NEVER_PUBLIC_FIELDS), so `otherCrops` is what
      * makes the list-path sweep below load-bearing rather than vacuously
-     * true.
+     * true. `website` (`pabra-display-changes` FR-2 2.2) joins it as the
+     * second such field: it IS on the list projection, so a non-granted
+     * actor's website value reaching the list would be the tell. Its value
+     * is a distinctive URL no other fixture, response or leakable-value
+     * list contains.
      */
     function nonGrantedPiiValues(id: string): string[] {
       const fixture = ACTORS.find((a) => a.id === id);
@@ -832,8 +911,67 @@ describe('PII boundary (HTTP e2e, in-memory Prisma)', () => {
         fixture.contactPerson,
         fixture.technicalSupport,
         fixture.otherCrops,
+        fixture.website,
       ] as string[];
     }
+
+    // The disqualifier for every website absence check below: a by-value
+    // absence check whose non-granted fixture holds no website (or one a
+    // GRANTED row also holds) proves nothing. Asserted, not assumed.
+    it('each non-granted fixture holds its own distinctive website, distinct from every GRANTED row and from the other non-granted row (non-vacuity, 2.2)', () => {
+      const grantedWebsites = new Set(GRANTED.map((a) => a.website));
+      const nonGrantedWebsites = NON_GRANTED_IDS.map(
+        (id) => ACTORS.find((a) => a.id === id)!.website,
+      );
+      for (const website of nonGrantedWebsites) {
+        expect(typeof website).toBe('string');
+        expect((website as string).length).toBeGreaterThan(0);
+        expect(grantedWebsites.has(website)).toBe(false);
+      }
+      expect(new Set(nonGrantedWebsites).size).toBe(NON_GRANTED_IDS.length);
+    });
+
+    // FR-2 Scenario 2.2 on the LIST and `/metrics` reads, for the WEBSITE
+    // alone. `nonGrantedPiiValues` above already sweeps it with the rest, but
+    // that loop stops at the first value it finds (`otherCrops` precedes it), so
+    // a leak that carried only a website would be reported under another
+    // field's name. This test names the website, and only the website.
+    // Falsifying mutation (run, T-5): remove `consentStatus: ConsentStatus
+    // .GRANTED` from the Prisma `WHERE` in `ActorsService.findPublic` — both
+    // non-granted rows join the list and this reddens on their website.
+    it.each(NON_GRANTED_IDS)(
+      "%s's website is absent from the list and /metrics responses, by value (2.2)",
+      async (id) => {
+        const website = ACTORS.find((a) => a.id === id)!.website as string;
+        expect(website.length).toBeGreaterThan(0); // a held website, not an empty needle
+
+        const list = await request(app.getHttpServer()).get('/api/v1/actors').expect(200);
+        expect(list.body.data.length).toBeGreaterThan(0); // a live list, not an empty one
+        expect(JSON.stringify(list.body)).not.toContain(website);
+
+        const metrics = await request(app.getHttpServer()).get('/api/v1/metrics').expect(200);
+        expect(JSON.stringify(metrics.body)).not.toContain(website);
+      },
+    );
+
+    // FR-2 Scenario 2.2 on the DETAIL read: a non-granted actor's detail is a
+    // 404, indistinguishable from a missing id (D-11 below), and its website —
+    // like every other value it holds — appears nowhere in the body. The
+    // status is asserted FIRST, so the sweep reads the real 404 body of a real
+    // route and not an unmatched path's.
+    it.each(NON_GRANTED_IDS)(
+      "%s's own PII values, website included, are absent from the detail response, by value",
+      async (id) => {
+        const res = await request(app.getHttpServer())
+          .get(`/api/v1/actors/${id}`)
+          .expect(404);
+        const bodyText = JSON.stringify(res.body);
+
+        for (const value of nonGrantedPiiValues(id)) {
+          expect(bodyText).not.toContain(value);
+        }
+      },
+    );
 
     it.each(NON_GRANTED_IDS)(
       "%s's own PII values are absent from the list response, by value",
@@ -979,6 +1117,8 @@ describe('PII boundary (HTTP e2e, in-memory Prisma)', () => {
           marketLocation: 'Arusha Central Market',
           contactPerson: 'Amina Juma',
           otherCrops: 'Sesame, chia',
+          // `pabra-display-changes` FR-2 Scenario 2.1 on the detail read.
+          website: 'https://meru-seeds.example.org/',
         };
         for (const field of PUBLICLY_DISCLOSED_FIELDS) {
           expect(wire[field]).toBe(expectedByField[field]);
@@ -3127,6 +3267,30 @@ describe(
       expect(res.body.record.contactPerson).toBe('Neema Mushi'); // a live body, not a miss
       for (const value of values) expect(res.text).not.toContain(value);
       for (const field of NEVER_PUBLIC_FIELDS) expect(Object.keys(res.body.record)).not.toContain(field);
+    });
+
+    // `pabra-display-changes` FR-2 Scenario 2.2's BUT: the token-bearer preview
+    // shows what accepting would publish (TRD §8), so for a NOT-yet-`GRANTED`
+    // actor with an open link `POST /consent/view` MUST return its website —
+    // through `toPublicDetail`, the one projection that also withholds
+    // `NEVER_PUBLIC_FIELDS`. Everything else a non-granted actor holds stays off
+    // the public list/detail/metrics (swept above); this is the ONE public path
+    // that carries it, and only for the bearer of the actor's own token.
+    // Reads what the viewed actor REALLY holds right now off the harness and
+    // asserts it is not `GRANTED`, so the "as if granted" claim is not vacuous.
+    it('the consent view returns the website of a NOT-yet-GRANTED actor with an open link (2.2 BUT)', async () => {
+      const live = harness.getActor()!;
+      expect(live.consentStatus).not.toBe(ConsentStatus.GRANTED);
+      expect(live.website).toBe(CONSENT_ACTOR_WEBSITE);
+
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/consent/view')
+        .send({ token: CONSENT_GATE_VIEW_TOKEN });
+
+      expect(res.status).toBe(200);
+      expect(res.body.record.contactPerson).toBe('Neema Mushi'); // a live body, not a miss
+      expect(res.body.record.website).toBe(CONSENT_ACTOR_WEBSITE);
+      expectConsentResponseClean(res);
     });
 
     // `pabra-display-changes` FR-3 Scenario 3.1 on the token-bearer read. Reads

@@ -21,6 +21,13 @@ export const CONSENT_ACTOR_ID = 'consent-actor-1';
 /** A second actor, so an Accept in one test can never change the actor another test previews. */
 export const CONSENT_ACTOR_2_ID = 'consent-actor-2';
 export const CONSENT_TRADER_NAME = 'Consent Fixture Agro Ltd';
+/**
+ * The website the `UNKNOWN` fixture actor holds (`pabra-display-changes` FR-2
+ * 2.2 BUT): the token-bearer preview shows what accepting would publish, so
+ * `POST /consent/view` MUST return it for an actor that is not yet `GRANTED`.
+ * Distinctive, so a by-value check on the view body cannot pass on a collision.
+ */
+export const CONSENT_ACTOR_WEBSITE = 'https://consent-fixture-agro.example.org/';
 
 /** A 43-character base64url token, deterministic per label (same shape the real minter emits). */
 export function consentTokenFor(label: string): string {
@@ -44,6 +51,7 @@ export function consentActorFixture(overrides: Record<string, unknown> = {}): Re
     traderType: 'seed_company',
     sex: 'F',
     otherCrops: 'Pigeon pea',
+    website: CONSENT_ACTOR_WEBSITE,
     contactPerson: 'Neema Mushi',
     position: 'Operations Manager',
     marketLocation: 'Morogoro Central Market',

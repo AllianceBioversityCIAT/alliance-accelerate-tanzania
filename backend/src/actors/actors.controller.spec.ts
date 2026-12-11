@@ -37,6 +37,7 @@ const publicActorListItem: PublicActorListItem = {
   gps: { lat: -3.3869, long: 36.683 },
   sex: 'F',
   otherCrops: null,
+  website: 'https://meruagro.example.org/',
 };
 
 /** T-7 — the published set: list set plus the contact block (FR-1). */
@@ -52,6 +53,7 @@ const publicActorDetail: PublicActorDetail = {
   gps: { lat: -3.3869, long: 36.683 },
   sex: 'F',
   otherCrops: null,
+  website: 'https://meruagro.example.org/',
   contactPerson: 'Halima Mrema',
   position: 'Operations Manager',
   phone: '+255700000000',

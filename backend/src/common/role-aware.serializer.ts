@@ -25,10 +25,12 @@ import { AdditionalTypeLink } from './additional-types';
 
 /**
  * T-7/design.md §6 — the LIST set: what `GET /api/v1/actors` returns, and
- * therefore all the map and dashboard can ever carry (FR-9). `sex` and
- * `otherCrops` are members here, not in the contact block — see
+ * therefore all the map and dashboard can ever carry (FR-9). `sex`,
+ * `otherCrops` and `website` are members here, not in the contact block — see
  * `PUBLICLY_DISCLOSED_FIELDS`' doc in `pii-consent.policy.ts` for why that is
- * not inferable from UI or schema adjacency.
+ * not inferable from UI or schema adjacency. `website` is the actor's
+ * organisational site, stored in canonical form (`common/website.ts`) and
+ * passed through as stored; `pabra-display-changes` FR-2, DD-2.
  */
 export interface PublicActorListItem {
   id: string;
@@ -42,6 +44,7 @@ export interface PublicActorListItem {
   gps: { lat: number; long: number } | null;
   sex: string | null;
   otherCrops: string | null;
+  website: string | null;
 }
 
 /**
@@ -87,6 +90,7 @@ export interface SerializableActor extends ConsentBearer {
   crops?: SerializableCropLink[] | null;
   sex?: string | null;
   otherCrops?: string | null;
+  website?: string | null;
 
   // Read ONLY by toPublicDetail — the contact block (FR-1), withheld from
   // the list by toPublicListItem simply never naming them (FR-9).
@@ -139,6 +143,7 @@ export function toPublicListItem(
     gps: publicGps(actor),
     sex: actor.sex ?? null,
     otherCrops: actor.otherCrops ?? null,
+    website: actor.website ?? null,
   };
 }
 
@@ -168,6 +173,7 @@ export function toPublicDetail(actor: SerializableActor): PublicActorDetail {
     gps: listItem.gps,
     sex: listItem.sex,
     otherCrops: listItem.otherCrops,
+    website: listItem.website,
     contactPerson: actor.contactPerson ?? null,
     position: actor.position ?? null,
     phone: actor.phone ?? null,

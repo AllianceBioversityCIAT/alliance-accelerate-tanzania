@@ -62,6 +62,9 @@ const fullActor = (
   // T-7/FR-9 — list-set fields: ship on BOTH toPublicListItem and toPublicDetail.
   sex: 'F',
   otherCrops: 'chia, sesame',
+  // `pabra-display-changes` FR-2/DD-2 — list-set too: ships on BOTH projections,
+  // never part of the contact block.
+  website: 'https://mbeyaseed.example.org/',
   // T-7/FR-1 — contact block: toPublicDetail ONLY, must never reach the list (FR-9).
   contactPerson: 'Amina Juma',
   position: 'Managing Director',
@@ -100,6 +103,7 @@ describe('toPublicListItem / toPublicDetail — PII boundary (FR-1/FR-9)', () =>
         'sex',
         'traderName',
         'traderType',
+        'website',
       ].sort(),
     );
   });
@@ -124,8 +128,28 @@ describe('toPublicListItem / toPublicDetail — PII boundary (FR-1/FR-9)', () =>
         'sex',
         'traderName',
         'traderType',
+        'website',
       ].sort(),
     );
+  });
+
+  // `pabra-display-changes` FR-2 Scenarios 2.1/2.4 (backend half) — `website`
+  // is a list-set field (DD-2): on the list projection AND, composed by name,
+  // on the detail projection, with the stored value passed through untouched
+  // (validation and canonicalisation happen on write, `common/website.ts`).
+  // An actor with none carries the KEY with `null`, never an omitted key.
+  it('both projections emit website by value, and null when the actor has none (2.1, 2.4)', () => {
+    const withSite = fullActor();
+    expect(toPublicListItem(withSite).website).toBe('https://mbeyaseed.example.org/');
+    expect(toPublicDetail(withSite).website).toBe('https://mbeyaseed.example.org/');
+
+    for (const website of [null, undefined]) {
+      const without = fullActor({ website });
+      for (const projected of [toPublicListItem(without), toPublicDetail(without)]) {
+        expect(Object.prototype.hasOwnProperty.call(projected, 'website')).toBe(true);
+        expect(projected.website).toBeNull();
+      }
+    }
   });
 
   it('emits the stored country on both projections', () => {

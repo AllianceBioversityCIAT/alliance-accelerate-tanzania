@@ -48,7 +48,21 @@ describe('PUBLICLY_DISCLOSED_FIELDS', () => {
       'marketLocation',
       'contactPerson',
       'otherCrops',
+      'website',
     ]);
+  });
+
+  // `pabra-display-changes` FR-2, DD-2, DD-4 (gate P-12: YES) — `website` is
+  // disclosed on the list AND the detail read, so it is a member of this set
+  // and of NEITHER of the other two. Named separately from the by-value pin
+  // above so the classification, not only the array, is what a future edit
+  // answers to: moving it into CONTACT_BLOCK_FIELDS would pull it off the list
+  // path (the map and dashboard could no longer show it); moving it into
+  // NEVER_PUBLIC_FIELDS would pull it off every public path.
+  it('classifies website as disclosed outside the contact block and outside the never-public set (DD-2)', () => {
+    expect(PUBLICLY_DISCLOSED_FIELDS as readonly string[]).toContain('website');
+    expect(CONTACT_BLOCK_FIELDS as readonly string[]).not.toContain('website');
+    expect(NEVER_PUBLIC_FIELDS as readonly string[]).not.toContain('website');
   });
 });
 
