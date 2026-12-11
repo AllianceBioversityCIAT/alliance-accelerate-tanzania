@@ -20,7 +20,6 @@ const ACTOR: PublicActor = {
   district: 'Dodoma Urban',
   traderType: 'seed_company',
   website: null,
-  capacityTons: 500,
   crops: ['sorghum'],
   gps: { lat: -6.17, long: 35.74 },
   sex: null,

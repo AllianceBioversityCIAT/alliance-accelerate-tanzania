@@ -48,7 +48,6 @@ const VIEW: ConsentViewResponse = {
     district: null,
     traderType: 'seed_company',
     website: null,
-    capacityTons: 120,
     crops: ['sorghum', 'groundnut'],
     gps: { lat: -3.3869, long: 36.683 },
     sex: null,

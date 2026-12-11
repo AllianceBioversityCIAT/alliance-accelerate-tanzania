@@ -64,14 +64,6 @@ jest.mock('@/components/map/ActorMap', () => {
 // ── Chart components ──────────────────────────────────────────────────────────
 // Replace with lightweight stubs so Recharts / ResizeObserver is never used.
 
-jest.mock('@/components/dashboard/charts/CapacityByCountryChart', () => {
-  const Stub = () => (
-    <div data-testid="capacity-by-country-chart">Capacity by country (t)</div>
-  );
-  Stub.displayName = 'CapacityByCountryChartStub';
-  return Stub;
-});
-
 jest.mock('@/components/dashboard/charts/CropDistributionChart', () => {
   const Stub = () => (
     <div data-testid="crop-distribution-chart">Actors by crop</div>
@@ -101,7 +93,6 @@ function makeActor(overrides: Partial<PublicActor> = {}): PublicActor {
     district: 'Kondoa',
     traderType: 'seed_company',
     website: null,
-    capacityTons: 200,
     crops: ['sorghum'],
     gps: { lat: -6.17, long: 35.74 },
     sex: null,
@@ -171,10 +162,10 @@ describe('DashboardView', () => {
       ).toBeInTheDocument();
     });
 
-    it('renders at least one chart title (Capacity by country)', () => {
+    it('renders at least one chart title (Actors by crop)', () => {
       renderView();
-      // Chart stub renders text "Capacity by country (t)"
-      expect(screen.getByText(/capacity by country/i)).toBeInTheDocument();
+      // Chart stub renders text "Actors by crop"
+      expect(screen.getByText(/actors by crop/i)).toBeInTheDocument();
     });
 
     it('renders the map panel stub', () => {
@@ -190,11 +181,17 @@ describe('DashboardView', () => {
       ).toBeInTheDocument();
     });
 
-    it('renders all three chart stubs', () => {
+    it('renders both chart stubs', () => {
       renderView();
-      expect(screen.getByTestId('capacity-by-country-chart')).toBeInTheDocument();
       expect(screen.getByTestId('crop-distribution-chart')).toBeInTheDocument();
       expect(screen.getByTestId('actor-type-chart')).toBeInTheDocument();
+    });
+
+    // FR-5 5.5: no capacity chart, tile, filter or chip anywhere on the page.
+    it('has no capacity chart, tile, filter or chip', () => {
+      renderView();
+      expect(screen.queryAllByText(/capacity/i)).toHaveLength(0);
+      expect(screen.queryAllByLabelText(/capacity/i)).toHaveLength(0);
     });
   });
 

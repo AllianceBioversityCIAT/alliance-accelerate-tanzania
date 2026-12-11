@@ -8,7 +8,6 @@
  */
 
 import type { PublicActor } from '@/lib/api/actors';
-import { countryName } from '@/lib/content/countries';
 
 // ── Output types ────────────────────────────────────────────────────────────
 
@@ -18,14 +17,8 @@ export interface DashboardSeriesPoint {
 }
 
 export interface DashboardKpis {
-  /** actors.length — all actors, regardless of capacity reporting. */
+  /** actors.length — all actors. */
   matchingCount: number;
-  /** Sum of capacityTons over actors with a non-null, finite value. */
-  totalCapacityTons: number;
-  /** Median of the same reporting subset; 0 when no actor reports capacity. */
-  medianCapacityTons: number;
-  /** How many actors had a non-null, finite capacityTons. */
-  capacityReportingCount: number;
   /** Distinct non-empty region count across all actors. */
   regionsCovered: number;
   /** Distinct traderType count across all actors. */
@@ -34,8 +27,6 @@ export interface DashboardKpis {
 
 export interface DashboardAggregate {
   kpis: DashboardKpis;
-  /** Sum of capacityTons per country (reporting actors only), desc by value. */
-  capacityByCountry: DashboardSeriesPoint[];
   /**
    * Actor count per crop slug; only crops that actually occur are included,
    * desc by value. An actor counts toward each of its listed crops.
@@ -46,24 +37,6 @@ export interface DashboardAggregate {
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-
-/** Returns true when a capacityTons value qualifies for the reporting subset. */
-function isReporting(v: number | null | undefined): v is number {
-  return v != null && Number.isFinite(v);
-}
-
-/**
- * Median of a pre-sorted (ascending) numeric array.
- * Returns 0 for an empty array.
- */
-function medianSorted(sorted: number[]): number {
-  const n = sorted.length;
-  if (n === 0) return 0;
-  const mid = Math.floor(n / 2);
-  return n % 2 === 1
-    ? sorted[mid]
-    : (sorted[mid - 1] + sorted[mid]) / 2;
-}
 
 /** Sort a DashboardSeriesPoint[] descending by value, in-place. */
 function sortDesc(series: DashboardSeriesPoint[]): DashboardSeriesPoint[] {
@@ -81,8 +54,6 @@ export function aggregate(actors: PublicActor[]): DashboardAggregate {
   // Accumulators
   const regionSet = new Set<string>();
   const typeSet = new Set<string>();
-  const capacityValues: number[] = [];
-  const countryCapacity = new Map<string, number>();
   const cropCount = new Map<string, number>();
   const typeCount = new Map<string, number>();
 
@@ -96,12 +67,6 @@ export function aggregate(actors: PublicActor[]): DashboardAggregate {
     const types = [actor.traderType];
     for (const t of types) typeSet.add(t);
 
-    // --- Capacity reporting subset ---
-    if (isReporting(actor.capacityTons)) {
-      capacityValues.push(actor.capacityTons);
-      countryCapacity.set(actor.country, (countryCapacity.get(actor.country) ?? 0) + actor.capacityTons);
-    }
-
     // --- byType (all actors) ---
     // One bar count per actor's main type, so the bars sum to the total.
     for (const t of types) typeCount.set(t, (typeCount.get(t) ?? 0) + 1);
@@ -113,23 +78,13 @@ export function aggregate(actors: PublicActor[]): DashboardAggregate {
   }
 
   // --- KPIs ---
-  const reportingCapacities = capacityValues.slice().sort((a, b) => a - b);
-  const totalCapacityTons = reportingCapacities.reduce((s, v) => s + v, 0);
-
   const kpis: DashboardKpis = {
     matchingCount: actors.length,
-    totalCapacityTons,
-    medianCapacityTons: medianSorted(reportingCapacities),
-    capacityReportingCount: reportingCapacities.length,
     regionsCovered: regionSet.size,
     actorTypes: typeSet.size,
   };
 
   // --- Series ---
-  const capacityByCountry: DashboardSeriesPoint[] = sortDesc(
-    Array.from(countryCapacity.entries()).map(([country, value]) => ({ label: countryName(country), value })),
-  );
-
   const byCrop: DashboardSeriesPoint[] = sortDesc(
     Array.from(cropCount.entries()).map(([label, value]) => ({ label, value })),
   );
@@ -138,5 +93,5 @@ export function aggregate(actors: PublicActor[]): DashboardAggregate {
     Array.from(typeCount.entries()).map(([label, value]) => ({ label, value })),
   );
 
-  return { kpis, capacityByCountry, byCrop, byType };
+  return { kpis, byCrop, byType };
 }

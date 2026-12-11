@@ -73,7 +73,6 @@ const PAYLOAD: RegistrationSubmitPayload = {
   region: 'Arusha',
   country: 'TZ',
   crops: ['sorghum'],
-  capacityTons: 10,
   phone: '+255700000000',
 };
 

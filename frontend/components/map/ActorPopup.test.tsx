@@ -8,7 +8,7 @@
  *   (b) role label renders via RoleBadge
  *   (c) region renders; district renders when present, absent when null
  *   (d) one crop chip per crops[] slug (≥2 crops — asserts each name)
- *   (e) capacity renders as "<n> t"; null capacity renders "—"
+ *   (e) no capacity line, however the actor is shaped (pabra-display-changes FR-5)
  *   (f) View Profile link exists with href = /profile?id=<id>
  *   (g) PII guard — no phone/email text in the rendered output (NFR-5)
  *
@@ -33,14 +33,13 @@ const ACTOR_FULL: PublicActor = {
   district: 'Dodoma Urban',
   traderType: 'seed_company',
   website: null,
-  capacityTons: 500,
   crops: ['sorghum', 'common_bean'],
   gps: { lat: -6.17, long: 35.74 },
   sex: null,
   otherCrops: null,
 };
 
-/** Actor with null-capacity, null-district, and a single crop. */
+/** Actor with null-district and a single crop. */
 const ACTOR_SPARSE: PublicActor = {
   id: 'actor-sparse',
   traderName: 'Mbeya Cooperative',
@@ -49,7 +48,6 @@ const ACTOR_SPARSE: PublicActor = {
   district: null,
   traderType: 'cooperative',
   website: null,
-  capacityTons: null,
   crops: ['groundnut'],
   gps: null,
   sex: null,
@@ -136,18 +134,26 @@ describe('ActorPopup', () => {
     expect(screen.queryByText('Sorghum')).not.toBeInTheDocument();
   });
 
-  // ── (e) Capacity ───────────────────────────────────────────────────────────
+  // ── (e) No capacity line ───────────────────────────────────────────────────
 
-  it('renders capacity as "<n> t" when capacityTons is set', () => {
+  it('renders no capacity line for a full actor', () => {
     render(<ActorPopup actor={ACTOR_FULL} />);
 
-    expect(screen.getByText(/500 t/)).toBeInTheDocument();
+    expect(screen.queryAllByText(/capacity/i)).toHaveLength(0);
   });
 
-  it('renders "—" when capacityTons is null', () => {
+  it('renders no capacity line or "—" placeholder for a sparse actor', () => {
     render(<ActorPopup actor={ACTOR_SPARSE} />);
 
-    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(screen.queryAllByText(/capacity/i)).toHaveLength(0);
+    expect(screen.queryByText('—')).not.toBeInTheDocument();
+  });
+
+  it('ignores a stale capacityTons on the response', () => {
+    render(<ActorPopup actor={{ ...ACTOR_FULL, capacityTons: 500 } as PublicActor} />);
+
+    expect(screen.queryAllByText(/500 t/)).toHaveLength(0);
+    expect(screen.queryAllByText(/capacity/i)).toHaveLength(0);
   });
 
   // ── (f) View Profile link → /profile?id=<id> ──────────────────────────────

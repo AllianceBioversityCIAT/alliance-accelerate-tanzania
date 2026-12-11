@@ -118,7 +118,6 @@ export interface RegistrationSubmitPayload {
   gpsLongitude?: number;
   crops: string[];
   otherCrops?: string;
-  capacityTons: number;
   phone: string;
 }
 

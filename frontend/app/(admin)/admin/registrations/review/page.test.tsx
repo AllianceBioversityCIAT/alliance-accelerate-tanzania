@@ -134,7 +134,6 @@ function buildDetail(overrides: Partial<AdminRegistrationDetail> = {}): AdminReg
       gpsLongitude: null,
       crops: ['sorghum'],
       otherCrops: null,
-      capacityTons: 12,
       phone: '+255700000000',
     },
     submitterEmail: 'jane.mushi@example.com',

@@ -89,13 +89,13 @@ PABRA asked for three display changes (comments 1a, 1c, 4a). An actor's **websit
 - **PII/RBAC impact:** None. `otherCrops` is already disclosed, and this is a layout change.
 
 ### FR-5: Capacity is retired
-- **Description:** No intake path MUST collect or require capacity. No response (public or admin) MUST return `capacityTons`. No screen (public or admin) MUST show capacity. The dashboard MUST drop the total and median capacity KPIs, the capacity-by-country chart and the capacity range filter. The column and its stored values MUST be kept and left unchanged.
+- **Description:** No intake path MUST collect or require capacity. No response (public or admin) MUST return `capacityTons`. *(Amended 2026-12-11, T-7 execution, user-approved: the one exception is the admin audit-history read, which shows past changes as they were recorded, so an audit row written before the retirement may still name `capacityTons` (design §4). No current-state read returns it.)* No screen (public or admin) MUST show capacity. The dashboard MUST drop the total and median capacity KPIs, the capacity-by-country chart and the capacity range filter. The column and its stored values MUST be kept and left unchanged.
 - **Rationale / Source:** PABRA 4a; proposal OQ-4 (user, 2026-12-11: stop showing and collecting, keep the column).
 - **Acceptance criteria:**
   - **Scenario 5.1 (intake):** GIVEN the admin form, the registration form and the new import template WHEN shown THEN none has a capacity field or column. AND submitting an actor without capacity succeeds.
   - **Scenario 5.2 (stale input):** GIVEN an API client that still sends `capacityTons` on admin create/update or on registration WHEN the request is processed THEN the value is not stored. BUT it must NOT change an existing stored value.
   - **Scenario 5.3 (old template):** GIVEN an import file made from the `v6` template WHEN uploaded THEN it is rejected with the existing "template is out of date" message, and no row is written.
-  - **Scenario 5.4 (responses):** GIVEN an actor with a stored capacity of 120 t WHEN any public path or admin read returns it THEN the body has no `capacityTons` key.
+  - **Scenario 5.4 (responses):** GIVEN an actor with a stored capacity of 120 t WHEN any public path or admin read of the actor returns it THEN the body has no `capacityTons` key. *(Amended 2026-12-11: the audit-history read is excluded; it returns past changes as recorded, see FR-5.)*
   - **Scenario 5.5 (dashboard):** GIVEN the public dashboard WHEN it renders THEN it shows no capacity tile, no capacity chart, no capacity filter and no capacity chip, AND the remaining KPIs, charts and filters work as before.
   - **Scenario 5.6 (pending registration):** GIVEN a registration submitted before this change whose payload holds `capacityTons` WHEN an `Admin` reviews and approves it THEN the review screen shows no capacity and the created actor gets no capacity value.
   - **Scenario 5.7 (data kept):** GIVEN existing actors with stored capacity WHEN this change is deployed THEN no migration alters or drops the column and every stored value is unchanged.

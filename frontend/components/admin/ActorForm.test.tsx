@@ -5,7 +5,7 @@
  *
  * Covers:
  *   - create mode renders all form sections and required fields
- *   - client validation: required fields, email format, GPS bounds, capacity >= 0
+ *   - client validation: required fields, email format, GPS bounds
  *   - edit mode prefills values from initialValues
  *   - AcknowledgeDialog gates submits that set consentStatus to GRANTED
  *   - server 400 field errors map inline via aria-describedby
@@ -115,7 +115,6 @@ const ADMIN_ACTOR: AdminActor = {
   position: 'Manager',
   marketLocation: 'Mbeya Central Market',
   website: 'https://mbeyaseeds.example',
-  capacityTons: 500,
   technicalSupport: 'extension_officer',
   phone: '+255123456789',
   email: 'info@mbeyaseeds.example',
@@ -208,7 +207,6 @@ async function fillRequiredFields(user: ReturnType<typeof userEvent.setup>) {
   fireEvent.change(screen.getByLabelText(/consent status/i), { target: { value: 'UNKNOWN' } });
   fireEvent.change(screen.getByLabelText(/contact person/i), { target: { value: 'Asha Mwinyi' } });
   fireEvent.click(screen.getByLabelText('Sorghum'));
-  fireEvent.change(screen.getByLabelText(/capacity/i), { target: { value: '100' } });
   fireEvent.change(screen.getByLabelText(/phone/i), { target: { value: '+255700000000' } });
   fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'asha@example.com' } });
 }
@@ -259,12 +257,23 @@ describe('ActorForm — rendering', () => {
 
     expect(screen.getByText('Identity')).toBeInTheDocument();
     expect(screen.getByText('Location')).toBeInTheDocument();
-    expect(screen.getByText('Capacity & support')).toBeInTheDocument();
+    expect(screen.getByText('Support')).toBeInTheDocument();
     expect(screen.getByText('Contact')).toBeInTheDocument();
     expect(screen.getByText('Crops')).toBeInTheDocument();
     expect(screen.getByText('Consent & provenance')).toBeInTheDocument();
 
     expect(screen.getByRole('button', { name: 'Create actor' })).toBeInTheDocument();
+  });
+
+  it('has no capacity input in either mode (FR-5 5.1)', () => {
+    const { unmount } = renderForm();
+    expect(screen.queryAllByLabelText(/capacity/i)).toHaveLength(0);
+    expect(screen.queryAllByText(/capacity/i)).toHaveLength(0);
+    unmount();
+
+    renderForm({ mode: 'edit', initialValues: ADMIN_ACTOR });
+    expect(screen.queryAllByLabelText(/capacity/i)).toHaveLength(0);
+    expect(screen.queryAllByText(/capacity/i)).toHaveLength(0);
   });
 
   it('renders edit mode with Save changes and prefills values', () => {
@@ -283,7 +292,6 @@ describe('ActorForm — rendering', () => {
     expect(screen.getByLabelText(/market location/i)).toHaveValue(ADMIN_ACTOR.marketLocation);
     expect(screen.getByLabelText(/gps latitude/i)).toHaveValue(ADMIN_ACTOR.gpsLatitude);
     expect(screen.getByLabelText(/gps longitude/i)).toHaveValue(ADMIN_ACTOR.gpsLongitude);
-    expect(screen.getByLabelText(/capacity/i)).toHaveValue(ADMIN_ACTOR.capacityTons);
     expect(screen.getByLabelText(/technical support/i)).toHaveValue(ADMIN_ACTOR.technicalSupport);
     expect(screen.getByLabelText(/phone/i)).toHaveValue(ADMIN_ACTOR.phone);
     expect(screen.getByLabelText(/email/i)).toHaveValue(ADMIN_ACTOR.email);
@@ -348,17 +356,6 @@ describe('ActorForm — client validation', () => {
     expect(getFieldError(/gps longitude/i)?.textContent).toMatch(/-25.5 and 58.*Africa/i);
     expect(createActor).not.toHaveBeenCalled();
   });
-
-  it('rejects negative capacity', async () => {
-    const user = userEvent.setup();
-    renderForm();
-    await fillRequiredFields(user);
-    fireEvent.change(screen.getByLabelText(/capacity/i), { target: { value: '-10' } });
-    submitForm();
-
-    expect(getFieldError(/capacity/i)?.textContent).toMatch(/0 or greater/i);
-    expect(createActor).not.toHaveBeenCalled();
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -389,7 +386,6 @@ describe('ActorForm — required intake set (T-6, FR-1, NFR-1 frontend half)', (
     expect(FRONTEND_INTAKE_REQUIRED_FIELDS).toEqual([
       'contactPerson',
       'crops',
-      'capacityTons',
       'phone',
       'email',
     ]);
@@ -419,15 +415,15 @@ describe('ActorForm — required intake set (T-6, FR-1, NFR-1 frontend half)', (
     expect(createActor).not.toHaveBeenCalled();
   });
 
-  it('rejects a create with Capacity left blank', async () => {
+  it('submits a create with no capacity, and the payload carries no capacityTons (FR-5 5.1)', async () => {
     const user = userEvent.setup();
+    jest.mocked(createActor).mockResolvedValue(CREATE_RESULT);
     renderForm();
     await fillRequiredFields(user);
-    fireEvent.change(screen.getByLabelText(/capacity/i), { target: { value: '' } });
     submitForm();
 
-    expect(getFieldError(/capacity/i)?.textContent).toMatch(/required/i);
-    expect(createActor).not.toHaveBeenCalled();
+    await waitFor(() => expect(createActor).toHaveBeenCalledTimes(1));
+    expect(jest.mocked(createActor).mock.calls[0][0]).not.toHaveProperty('capacityTons');
   });
 
   it('rejects a create with Phone left blank', async () => {
@@ -450,18 +446,6 @@ describe('ActorForm — required intake set (T-6, FR-1, NFR-1 frontend half)', (
 
     expect(getFieldError(/email/i)?.textContent).toMatch(/required/i);
     expect(createActor).not.toHaveBeenCalled();
-  });
-
-  it('accepts a capacity of exactly 0 (FR-1 "capacity of zero")', async () => {
-    const user = userEvent.setup();
-    jest.mocked(createActor).mockResolvedValue(CREATE_RESULT);
-    renderForm();
-    await fillRequiredFields(user);
-    fireEvent.change(screen.getByLabelText(/capacity/i), { target: { value: '0' } });
-    submitForm();
-
-    await waitFor(() => expect(createActor).toHaveBeenCalledTimes(1));
-    expect(getFieldError(/capacity/i)).toBeNull();
   });
 
   it('enforces the same bounds as self-registration (Trader name > 200, Contact person > 120, Phone > 40, Email > 191)', async () => {

@@ -58,6 +58,15 @@ describe('WebsiteLink', () => {
     expect(link.querySelector('.sr-only')).toHaveTextContent('(opens in a new tab)');
   });
 
+  // jsdom cannot measure layout; this pins the class the capture check showed
+  // is needed: the absolutely-positioned sr-only span must be clipped by the
+  // truncating anchor, or a long website widens the whole page.
+  it('is a positioned, truncating anchor, so its sr-only text cannot widen the page', () => {
+    render(<WebsiteLink website="https://a-very-long-organisation-name.example.org/some/path" />);
+    const link = screen.getByRole('link');
+    expect(link).toHaveClass('relative', 'truncate', 'max-w-full');
+  });
+
   it('serializes to static HTML with renderToString (the map popup path)', () => {
     const html = renderToString(<WebsiteLink website="https://seeds.example.org/" />);
     expect(html).toContain('<a ');

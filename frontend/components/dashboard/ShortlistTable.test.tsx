@@ -33,7 +33,6 @@ function makeActor(overrides: Partial<PublicActor> = {}): PublicActor {
     district: 'Kondoa',
     traderType: 'seed_company',
     website: null,
-    capacityTons: 200,
     crops: ['sorghum', 'common_bean'],
     gps: null,
     sex: null,
@@ -117,20 +116,11 @@ describe('ShortlistTable — row rendering and profile links', () => {
     expect(screen.getByText('Cooperative')).toBeInTheDocument();
   });
 
-  it('renders "—" for capacity when capacityTons is null', () => {
-    const actor = makeActor({ capacityTons: null });
-    render(<ShortlistTable actors={[actor]} filters={EMPTY_FILTERS} />);
-
-    // The em-dash in the capacity cell — locate it within the table body.
-    const table = screen.getByRole('table');
-    const dashCells = within(table).getAllByText('—');
-    expect(dashCells.length).toBeGreaterThanOrEqual(1);
-  });
-
-  it('renders the capacity value when capacityTons is set', () => {
-    const actor = makeActor({ capacityTons: 350 });
-    render(<ShortlistTable actors={[actor]} filters={EMPTY_FILTERS} />);
-    expect(screen.getByText('350')).toBeInTheDocument();
+  it('has no capacity column or cell (FR-5 5.5)', () => {
+    render(<ShortlistTable actors={[makeActor()]} filters={EMPTY_FILTERS} />);
+    expect(screen.queryAllByText(/capacity/i)).toHaveLength(0);
+    // 5 columns: the Website column replaced Capacity, so the count is unchanged (DD-6).
+    expect(screen.getAllByRole('columnheader')).toHaveLength(5);
   });
 
   it('renders crop names from crop slugs', () => {
@@ -300,10 +290,10 @@ describe('ShortlistTable — website in place of additional types (pabra-display
     expect(row.querySelector('[title]')).toBeNull();
   });
 
-  it('has a Website column header beside Capacity (t)', () => {
+  it('ends the column headers with Crops, Website — the Website column took the freed capacity column (DD-6)', () => {
     render(<ShortlistTable actors={[makeActor()]} filters={EMPTY_FILTERS} />);
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent);
-    expect(headers).toEqual(['Name', 'Region / District', 'Type', 'Crops', 'Website', 'Capacity (t)']);
+    expect(headers).toEqual(['Name', 'Region / District', 'Type', 'Crops', 'Website']);
   });
 
   it('shows the website as a new-tab link in the row (FR-2 2.3)', () => {

@@ -195,3 +195,74 @@
 - spawns: implementer 143 calls, 273,335 tokens, ended complete; continuation 7 calls (cumulative 283,111 tokens), ended complete; reviewer data 17 calls, 96,930 tokens, ended complete; reviewer read-boundary 18 calls, 101,518 tokens, ended complete.
 - Running totals (T-7 +259 −318 = 577, text files): tasks 7/9 closed · LOC 3,087 (2,510 + 577) — over the tripwire, continuation approved by the user · review rounds 9 (T-1 ×2, T-2, T-3, T-4, T-5, T-6 ×2, T-7) of 14.
 - **Final status: PASS** (attempt 1, 1 continuation). Continue gate: auto-approved (pre-approved mode); the A6 spec tension is presented to the user at this gate.
+
+### User decisions during T-8 (2026-12-11)
+
+User answer, verbatim: "sí, agrega la excepción y súmalo a T-9".
+
+1. **FR-5 vs design §4 (spec tension, audit history).** FR-5 said no admin response returns `capacityTons`; design §4 keeps pre-retirement audit rows as history, and the admin audit-history read returns them as recorded. Amended `requirements.md` FR-5 description and Scenario 5.4 with a dated exception: the audit-history read shows past changes as recorded; no current-state actor read returns `capacityTons`. No code change. Sweep: forward grep of "No response (public or admin)" and "admin read" across the spec folder; the only other site, the `tasks.md` coverage row for 5.4, was aligned. Carried as a named conformance check ("requirements.md FR-5 / Scenario 5.4 as amended 2026-12-11") into the T-8 and T-9 Reviewer briefs.
+2. **Seed websites (design §2 Seeds row had no owning task).** Added to T-9 with user approval: Scope, Traces, Files (`backend/prisma/seed-data.ts`; `seed.ts` only if needed) and Verify (backend tests, lint, build; every seeded website passes `toStoredWebsite`), plus a coverage-table row. Budget impact: small (est. < 30 LOC), inside the already-approved overrun.
+
+### T-8 Retire capacity in the frontend — PASS (2026-12-11)
+
+- **Attempts:** 1. Effort high. Skills assigned: vercel-react-best-practices, tailwind-design-system, react-doctor.
+- **Files changed:** 66 files, +331 / −1257, all under `frontend/`.
+  - Deleted: `components/dashboard/CapacityRangeControl.tsx`, `components/dashboard/charts/CapacityByCountryChart.tsx`, `components/profile/ProfileCapacity.tsx`.
+  - Production: `lib/api/{actors,actors-admin,registrations,registrations-admin}.ts`; dashboard `KpiBand.tsx` (three tiles, `grid-cols-1 sm:grid-cols-3`), `KpiCard.tsx`, `icons.tsx`, `DashboardView.tsx` (`md:grid-cols-2`), `DashboardFilters.tsx` (`xl:grid-cols-5`), `ActiveFilterChips.tsx`, `ShortlistTable.tsx`; `lib/dashboard/{aggregate,filters-url,useDashboardActors}.ts`; `ActorCard.tsx`, `ActorPopup.tsx`, `ActorListItem.tsx`, `ProfileView.tsx`, `ProfileContact.tsx`, `profile/__fixtures__/actor.ts`; `ConsentRecordPreview.tsx`; `ActorForm.tsx` ("Support"); `RegistrationForm.tsx` ("Crops"); `RegistrationDetailPanel.tsx`; `lib/content/intake-required-fields.ts`; `components/common/WebsiteLink.tsx` (see decisions).
+  - Tests: about 37 test files. Per-file counts reconciled by Reviewer #1 against the diff.
+- **Implementer verification:**
+  - `npm test -- --silent`: 142 suites / 2140 tests passed.
+  - `tsc --noEmit`: clean.
+  - Lint: exit 0.
+  - Build: exit 0 (run in a copy).
+  - Amended NFR-3 grep: 0.
+- **Falsifiers, all red and quoted in the Implementer report; each file was restored byte-identical:**
+  1. Extra capacity tile → `KpiBand.test.tsx` `3 failed, 14 passed` (`R8 KpiBand has no capacity tile`: `Expected length: 0 / Received length: 1`).
+  2. Capacity chip kept → `ActiveFilterChips.test.tsx` 2 of 6 failed.
+  3. `capacityMin` parse restored → `filters-url.test.ts` 3 of 11 failed (`+ "capacityMin": 5`).
+- **Evidence re-run (Leader-inline, quiet tree, after the Implementer reported): VERIFIED.**
+  - `npm test -- --silent`: `Test Suites: 142 passed, 142 total` / `Tests: 2140 passed, 2140 total`.
+  - `npm run lint`: exit 0.
+  - `npx tsc --noEmit -p .`: exit 0.
+  - `npm run build`: exit 0, with `/dashboard`, `/directory`, `/map`, `/profile` static.
+  - Amended NFR-3 grep: 0 hits.
+- **Visual (requirements §8, HITL):** 21 captures in `D:/claude-temp/claude/s/330410100814/scratchpad/t8-captures/` (dashboard, directory, profile, map-list, map-popup-0/1/2 × 375/768/1440), plus `report.txt`.
+  - They use a long-website fixture.
+  - `scrollWidth == clientWidth` on every page at every width.
+  - The text "capacity" appears 0 times on every page.
+  - Truncation is visible on the shortlist, the popup and the map list.
+  - Presented to the user at the continue gate.
+- **Reviewers:** parallel lens mode (the task removes public UI and is the largest diff).
+  - #1, conformance + test integrity: **PASS**. All five named checks hold: NFR-3 amended, FR-5/5.4 amended, 2.3 amended, shortlist headers `['Name','Region / District','Type','Crops','Website']`, ActorListItem link a sibling below `<button>`. Every removed test is about capacity or belongs to the deleted chart.
+  - #2, visual / render / tokens: **PASS**. No hardcoded colour or geometry. The `relative` fix is correct per `frontend/CLAUDE.md`. No orphan KPI tile and no empty chart cell.
+- **ADVISORY (recorded, not dispatched):**
+  - (R1-1) `frontend/lib/content/legal/privacy.ts:147,260` still says capacity is collected. This is versioned legal copy, out of scope (OQ-7, T-9 forbids legal edits); escalated to the user.
+  - (R1-2/R2-5) `RegistrationForm` has two nested groups named "Crops", announced twice. Not a WCAG failure.
+  - (R1-3) Stray quote in a `RegistrationForm.test.tsx` JSDoc.
+  - (R1-4) No component test pins the absence of a consent-preview capacity row. The type removal makes it a compile error.
+  - (R1-5) The `useDashboardActors` truncation branch lost its only direct test.
+  - (R2-1) The filter grid with 5 controls leaves an empty cell (2+2+1 at `sm`, 3+2 at `lg`; visible in `dashboard-768.png`). No spec clause covers it, but it is the same defect class as the orphan KPI tile; raised to the user.
+  - (R2-2) The map-list website link renders on the grey rail, detached from the white row and outside its selected outline (T-6 choice); raised to the user.
+  - (R2-3) Gaps in the captures: the cookie banner overlaps some, there is no 375 map list (drawer), no 375 short or no-website popups, and the 375 popup is partly behind the legend (existing).
+  - (R2-4) Directory cards have uneven heights (predates T-8).
+  - (R2-6) The 375 shortlist needs a horizontal scroll to reach Website (existing single-table pattern).
+  - (R2-7) The `relative` class pin exists (added by the Implementer).
+- **Decisions made:**
+  - The Implementer fixed a T-6 defect found by the captures: the `WebsiteLink` sr-only span widened the page (`/dashboard` scrollWidth 694 at 375). The fix adds `relative` to the anchor, plus a class-pin test. Both Reviewers judged it in scope (Visual clause, `frontend/CLAUDE.md`).
+  - The grid column counts were changed to avoid an empty chart or filter slot.
+  - `ActorsTable.tsx` was not changed because it held no capacity reference at HEAD.
+  - The local DB `tanzania-real` received `website` values on two GRANTED actors (Raphael Group Limited, long; Kinemo Seed Company Ltd, short) for the captures. This is local only and is left in place.
+  - Spec edits made during this task: FR-5/5.4 audit-history exception, and seed websites added to T-9 (see "User decisions during T-8").
+- **Issues encountered:**
+  - The Leader's frontend dev server on :3000 served 404s for its chunks, because an earlier `next build` overwrote `.next`. Captures were therefore taken from a static copy on :3100, with API CORS shimmed in Playwright.
+  - The Implementer used 124 tool calls, above the persona's 60-call checkpoint bound, without reporting a checkpoint. Recorded for kaizen.
+- **Spawns:**
+  - Implementer: 124 calls, 310,720 tokens, ended complete.
+  - Reviewer #1: 22 calls, 130,257 tokens, ended complete.
+  - Reviewer #2: 27 calls, 100,810 tokens, ended complete.
+- **Requirements covered:** FR-5 (5.1 UI, 5.4 admin UI, 5.5 incl. AND, 5.6), NFR-3 (frontend), design §5.4, DD-5, DD-6, P-8, P-11.
+- **Running totals:**
+  - Tasks: 8 of 9.
+  - LOC: 3,087 + 1,588 = **4,675** (tripwire 2,100; overrun approved by the user at the T-7 stop: "Seguir hasta el final").
+  - Review rounds: 11 of 14.
+- **Continue gate:** auto-approved (pre-approved mode). HITL visual review and advisories were presented to the user at the same time.

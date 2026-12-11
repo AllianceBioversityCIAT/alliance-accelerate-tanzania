@@ -84,7 +84,6 @@ export interface AdminActor {
   marketLocation: string | null;
   /** Stored canonical form (`https://…`, no trailing slash), or `null`. Organisational data, not PII. */
   website: string | null;
-  capacityTons: number | null;
   /** Actor-declared free text, published (FR-4). */
   otherCrops: string | null;
   technicalSupport: string | null;
@@ -347,7 +346,6 @@ export interface AdminActorCreateInput {
   marketLocation?: string | null;
   /** Optional; the server canonicalises it (400 on `website` when unparseable). */
   website?: string | null;
-  capacityTons?: number | null;
   otherCrops?: string | null;
   technicalSupport?: string | null;
   phone?: string | null;

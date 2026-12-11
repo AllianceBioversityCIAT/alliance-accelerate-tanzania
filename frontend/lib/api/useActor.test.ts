@@ -50,7 +50,6 @@ const VALID_ACTOR: PublicActorDetail = {
   district: 'Mbeya Urban',
   traderType: 'seed_company',
   website: null,
-  capacityTons: 500,
   crops: ['sorghum', 'common_bean'],
   gps: { lat: -8.9, long: 33.46 },
   sex: 'female',

@@ -127,7 +127,7 @@ T-1 is parallel-safe with everything. All other backend tasks share `role-aware.
       Skills: nestjs-expert, api-design-principles, systematic-debugging.
       Done when: Verify and both greps green; the three real falsifiers run and red (quoted); the asset regenerated with `v7` and no Capacity header.
 
-- [ ] T-8 Retire capacity in the frontend  (deps: T-7)
+- [x] T-8 Retire capacity in the frontend  (deps: T-7)
       Scope: Types (`lib/api/actors.ts`, `actors-admin.ts`, `registrations*.ts`): drop `capacityTons`; drop `capacityMin`/`capacityMax` from `ActorsQuery` and the client (`actors.ts:108-109, 144-145`). Build first and fix every compile error (DD-5). Delete `ProfileCapacity.tsx` (and its mount in `ProfileView.tsx`), `CapacityByCountryChart.tsx`, `CapacityRangeControl.tsx`. `KpiBand`: three tiles, grid `grid-cols-1 sm:grid-cols-3`, comments updated, `basis` machinery removed if unused. `DashboardView`: unmount the chart. `aggregate.ts`: drop the capacity fields. `ActiveFilterChips`, `DashboardFilters`, `useDashboardActors`, `filters-url.ts`: drop capacity. Popup, card, list item, shortlist (Capacity column → the T-6 Website column only), consent preview ("Annual capacity" row) drop it. `ActorForm`, `RegistrationForm` (fieldset renamed "Crops"), `ActorsTable`, `RegistrationDetailPanel`: drop it. `intake-required-fields.ts`: drop it. Delete orphaned icons. Comment sweep (JD-10).
       Design route: existing dashboard and form patterns · platform: web.
       Traces: FR-5 (5.1 UI, 5.5 incl. AND, 5.4 admin UI), NFR-3 (frontend); design §5.4, DD-6, P-8, P-11
@@ -143,10 +143,10 @@ T-1 is parallel-safe with everything. All other backend tasks share `role-aware.
       Done when: Verify and grep green; the three falsifiers run and red (quoted); captures attached; evidence sentence: "Built with existing dashboard and form patterns and §7 tokens."
 
 - [ ] T-9 Update the baselines and guides  (deps: T-1, T-2, T-3, T-4, T-5, T-6, T-7, T-8)
-      Scope: `docs/prd.md`: the problem statement drops "at what capacity", plus a dated note on PABRA 1a/1c/4a (1b deferred). `docs/trd/trd.md`: data model (`website` added; `capacityTons` "retired 2026-12-11, column retained, not read"), Disclosure set (`website` in `PUBLICLY_DISCLOSED_FIELDS`, not in the contact block; additional types admin-only), QA-1 wording, and a dated note on the ADR-013 row (not a rewrite). If T-5 did not ship, the Disclosure set says so instead. `docs/ux-ui/design.md`: §116 (the filter matches the main type only), §127 (profile: no capacity, no additional types, website), §129 (dashboard KPIs), §29/§130 ("Crops & capacity" → "Crops"). Root `CLAUDE.md` and `AGENTS.md` in lockstep, `backend/CLAUDE.md` (PII section lists `website`) and `frontend/CLAUDE.md` + their `AGENTS.md` mirrors where they repeat a changed claim. Do not edit archived specs, kaizen records, or legal copy (`privacy.ts`, consent editions; requirements OQ-7).
-      Traces: FR-6 (6.1, 6.2, BUT, AND IT MUST)
-      Files: docs/prd.md, docs/trd/trd.md, docs/ux-ui/design.md, CLAUDE.md, AGENTS.md, backend/CLAUDE.md, backend/AGENTS.md, frontend/CLAUDE.md, frontend/AGENTS.md
-      Verify: `grep -rni -E "capacity|additionalTraderTypes|additional type|website" docs/prd.md docs/trd/trd.md docs/ux-ui/design.md CLAUDE.md AGENTS.md backend/CLAUDE.md backend/AGENTS.md frontend/CLAUDE.md frontend/AGENTS.md README.md`, with every hit classified in `execution.md` as new-behaviour, historical-dated, or admin-only. `git diff --name-only` shows no file under `docs/specs/archive/`, `docs/specs/kaizen/`, `frontend/lib/content/legal/` or `backend/src/**/*.json`.
+      Scope: `docs/prd.md`: the problem statement drops "at what capacity", plus a dated note on PABRA 1a/1c/4a (1b deferred). `docs/trd/trd.md`: data model (`website` added; `capacityTons` "retired 2026-12-11, column retained, not read"), Disclosure set (`website` in `PUBLICLY_DISCLOSED_FIELDS`, not in the contact block; additional types admin-only), QA-1 wording, and a dated note on the ADR-013 row (not a rewrite). If T-5 did not ship, the Disclosure set says so instead. `docs/ux-ui/design.md`: §116 (the filter matches the main type only), §127 (profile: no capacity, no additional types, website), §129 (dashboard KPIs), §29/§130 ("Crops & capacity" → "Crops"). Root `CLAUDE.md` and `AGENTS.md` in lockstep, `backend/CLAUDE.md` (PII section lists `website`) and `frontend/CLAUDE.md` + their `AGENTS.md` mirrors where they repeat a changed claim. Do not edit archived specs, kaizen records, or legal copy (`privacy.ts`, consent editions; requirements OQ-7). *(Added 2026-12-11, user-approved during T-8:)* seed websites per design §2 Seeds row: two seeded `GRANTED` actors in `backend/prisma/seed-data.ts` get a valid `website` and at least one `GRANTED` actor gets none, so the local stack shows both states; no capacity is written.
+      Traces: FR-6 (6.1, 6.2, BUT, AND IT MUST); design §2 Seeds row (added 2026-12-11)
+      Files: docs/prd.md, docs/trd/trd.md, docs/ux-ui/design.md, CLAUDE.md, AGENTS.md, backend/CLAUDE.md, backend/AGENTS.md, frontend/CLAUDE.md, frontend/AGENTS.md, backend/prisma/seed-data.ts (seed websites; `seed.ts` only if the field must be threaded through)
+      Verify: `grep -rni -E "capacity|additionalTraderTypes|additional type|website" docs/prd.md docs/trd/trd.md docs/ux-ui/design.md CLAUDE.md AGENTS.md backend/CLAUDE.md backend/AGENTS.md frontend/CLAUDE.md frontend/AGENTS.md README.md`, with every hit classified in `execution.md` as new-behaviour, historical-dated, or admin-only. `git diff --name-only` shows no file under `docs/specs/archive/`, `docs/specs/kaizen/`, `frontend/lib/content/legal/` or `backend/src/**/*.json`. Seed websites (added 2026-12-11): `cd backend && npm test -- --silent`, the `npx eslint … --quiet` lint and `npm run build` green, and every seeded website passes `toStoredWebsite`.
       Falsifier: leave the PRD "at what capacity" line → the grep classification has an unclassifiable hit. Edit only `CLAUDE.md` and not `AGENTS.md` → the lockstep check (`diff` of the changed paragraphs) differs (KZ-015).
       Red run: observed at `349044d` by reading: `docs/prd.md:17` "…for which crop, at what capacity." and `docs/ux-ui/design.md:116` "an actor matches on its main type or any additional type" are live claims the change falsifies.
       Disqualifier: a grep that excludes the guides, or a classification written before the code tasks closed, is not evidence (the baselines describe what shipped).
@@ -182,7 +182,7 @@ T-1 is parallel-safe with everything. All other backend tasks share `role-aware.
 | 5.1 (no capacity input; create without it) | T-7 (backend) · T-8 (forms, template asset is T-7) |
 | 5.2 (stale input not stored) · BUT existing value unchanged | T-7 |
 | 5.3 (`v6` rejected) | T-7 |
-| 5.4 (no key on public or admin reads) | T-7 (API) · T-8 (admin UI) |
+| 5.4 (no key on public or admin actor reads; audit history excluded, amended 2026-12-11) | T-7 (API) · T-8 (admin UI) |
 | 5.5 (dashboard without capacity) · AND the rest works | T-8 |
 | 5.6 (legacy registration payload) | T-7 |
 | 5.7 (no migration alters the column) | T-7 |
@@ -194,5 +194,6 @@ T-1 is parallel-safe with everything. All other backend tasks share `role-aware.
 | NFR-5 | every task's Verify |
 | Visual defect class (requirements §8) | T-8 captures |
 | Stale-baseline defect class | T-9 |
+| Design §2 Seeds row: seed websites (added 2026-12-11) | T-9 |
 
 No `skip-eligible` task: every task touches a contract, a security path, a migration, or a constitutional file.

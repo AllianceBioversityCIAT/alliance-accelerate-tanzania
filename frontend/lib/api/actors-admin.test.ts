@@ -71,7 +71,6 @@ const ADMIN_ACTOR: AdminActor = {
   position: 'manager',
   marketLocation: 'Mbeya Central Market',
   website: null,
-  capacityTons: 500,
   otherCrops: 'Sunflower',
   technicalSupport: 'extension_officer',
   phone: '+255123456789',

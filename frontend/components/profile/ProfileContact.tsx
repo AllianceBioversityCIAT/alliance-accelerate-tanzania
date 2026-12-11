@@ -18,8 +18,8 @@
 //
 // Every row's label always renders; an absent value shows an em-dash (FR-6)
 // — hiding empty rows was considered and rejected as not worth the
-// complexity (proposal.md §5.3). Matches the existing district/capacityTons
-// placeholder behavior (ProfileLocation, ProfileCapacity).
+// complexity (proposal.md §5.3). Matches the existing district placeholder
+// behavior (ProfileLocation).
 //
 // Phone and email render as PLAIN TEXT, never `tel:`/`mailto:` (DD-7): an
 // anchor puts contact data in an href, which is trivially harvested and

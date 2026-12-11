@@ -10,7 +10,6 @@
 //   • RoleBadge (main type label + swatch), then the website link when present
 //   • Region · District (district optional)
 //   • Crop chips — one per crops[] slug, token-colored via CROPS
-//   • Capacity (capacityTons + " t"; shown as "—" when null/undefined)
 //   • "View Profile" link → /profile?id=<id> (FR-7, design.md §5)
 //
 // PII contract (NFR-5): PublicActor carries no phone/email fields.
@@ -101,12 +100,6 @@ export default function ActorPopup({ actor }: ActorPopupProps) {
           })}
         </div>
       )}
-
-      {/* Capacity */}
-      <p className="mb-3 text-xs text-muted">
-        <span className="font-medium text-fg">Capacity:</span>{' '}
-        {actor.capacityTons != null ? `${actor.capacityTons} t` : '—'}
-      </p>
 
       {/*
         View Profile — FR-7 / design.md §5: deep-links to the Profile route.

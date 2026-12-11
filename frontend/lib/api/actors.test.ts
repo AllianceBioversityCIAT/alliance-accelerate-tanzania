@@ -15,6 +15,7 @@
 import {
   getActor,
   getActors,
+  type ActorsQuery,
   type PublicActor,
   type PublicActorDetail,
   type PublicActorList,
@@ -36,7 +37,6 @@ const VALID_ACTOR: PublicActor = {
   district: 'Mbeya Urban',
   traderType: 'seed_company',
   website: null,
-  capacityTons: 500,
   crops: ['sorghum', 'common_bean'],
   gps: { lat: -8.9, long: 33.46 },
   sex: 'female',
@@ -205,17 +205,19 @@ describe('getActors()', () => {
     expect(url.searchParams.has('pageSize')).toBe(false);
   });
 
-  it('serializes capacityMin and capacityMax into the querystring when set', async () => {
+  it('never sends capacityMin or capacityMax, even if a stale caller passes them (FR-5)', async () => {
     process.env.NEXT_PUBLIC_API_BASE_URL = 'https://api.example.com';
     global.fetch = makeFetchOk(VALID_LIST);
 
-    await getActors({ capacityMin: 10, capacityMax: 500 });
+    // The type no longer declares the keys; the cast is what lets a stale caller send them.
+    await getActors({ crop: 'sorghum', capacityMin: 10, capacityMax: 500 } as ActorsQuery);
 
     const calledUrl = (global.fetch as jest.Mock).mock.calls[0][0] as string;
     const url = new URL(calledUrl);
 
-    expect(url.searchParams.get('capacityMin')).toBe('10');
-    expect(url.searchParams.get('capacityMax')).toBe('500');
+    expect(url.searchParams.has('capacityMin')).toBe(false);
+    expect(url.searchParams.has('capacityMax')).toBe(false);
+    expect(url.searchParams.get('crop')).toBe('sorghum');
   });
 
   it('serializes district into the querystring when set', async () => {
@@ -230,7 +232,7 @@ describe('getActors()', () => {
     expect(url.searchParams.get('district')).toBe('Mbeya Urban');
   });
 
-  it('omits capacityMin, capacityMax, and district from the querystring when undefined', async () => {
+  it('omits district from the querystring when undefined', async () => {
     process.env.NEXT_PUBLIC_API_BASE_URL = 'https://api.example.com';
     global.fetch = makeFetchOk(VALID_LIST);
 
@@ -239,8 +241,6 @@ describe('getActors()', () => {
     const calledUrl = (global.fetch as jest.Mock).mock.calls[0][0] as string;
     const url = new URL(calledUrl);
 
-    expect(url.searchParams.has('capacityMin')).toBe(false);
-    expect(url.searchParams.has('capacityMax')).toBe(false);
     expect(url.searchParams.has('district')).toBe(false);
   });
 

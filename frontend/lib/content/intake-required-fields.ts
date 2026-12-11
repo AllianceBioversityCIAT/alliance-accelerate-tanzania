@@ -22,7 +22,6 @@
 export const FRONTEND_INTAKE_REQUIRED_FIELDS = [
   'contactPerson',
   'crops',
-  'capacityTons',
   'phone',
   'email',
 ] as const;

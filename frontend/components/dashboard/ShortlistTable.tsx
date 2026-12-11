@@ -55,7 +55,7 @@ function cropNames(slugs: PublicActor['crops']): string {
  * Accessible shortlist table for the Discovery Dashboard.
  *
  * Columns: Name (linked to /profile?id=<id>), Region/District, Type (main
- * type only), Crops, Website, Capacity (t).  Caps at `maxRows`; renders a "See all N in the Directory →"
+ * type only), Crops, Website.  Caps at `maxRows`; renders a "See all N in the Directory →"
  * overflow link when needed.  Empty state when actors is empty.
  *
  * Usage:
@@ -112,11 +112,8 @@ export default function ShortlistTable({
             <th scope="col" className="py-2 pr-4">
               Crops
             </th>
-            <th scope="col" className="py-2 pr-4">
+            <th scope="col" className="py-2">
               Website
-            </th>
-            <th scope="col" className="py-2 text-right">
-              Capacity (t)
             </th>
           </tr>
         </thead>
@@ -132,7 +129,6 @@ export default function ShortlistTable({
               district,
               traderType,
               website,
-              capacityTons,
               crops,
             } = actor;
 
@@ -170,16 +166,12 @@ export default function ShortlistTable({
                   the <td>: `truncate` on a cell floors max-width out
                   (frontend/CLAUDE.md, sticky-column note).
                 */}
-                <td className="py-3 pr-4">
+                <td className="py-3">
                   <div className="max-w-48">
                     <WebsiteLink website={website} />
                   </div>
                 </td>
 
-                {/* Capacity (t) — right-aligned; em-dash when unavailable */}
-                <td className="py-3 text-right text-muted">
-                  {capacityTons != null ? `${capacityTons}` : '—'}
-                </td>
               </tr>
             );
           })}

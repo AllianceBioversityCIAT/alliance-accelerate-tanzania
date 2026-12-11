@@ -5,9 +5,9 @@
  *
  * Covers:
  *   (a) Changing the crop select calls onChange with { crop: <slug>, page: 1 } merged.
- *   (b) Entering a Min capacity calls onChange with capacityMin set as a number.
+ *   (b) The capacity range control is gone, and the remaining filters still
+ *       combine with AND (pabra-display-changes FR-5 5.5).
  *   (c) Every control has an associated accessible label (queried by label text).
- *   (d) Clearing capacity resets both capacityMin and capacityMax to undefined.
  */
 
 import React from 'react';
@@ -21,11 +21,6 @@ import type { ActorsQuery } from '@/lib/api/actors';
 // ---------------------------------------------------------------------------
 
 const EMPTY_FILTERS: ActorsQuery = {};
-
-const FILTERS_WITH_CAPACITY: ActorsQuery = {
-  capacityMin: 50,
-  capacityMax: 200,
-};
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -92,51 +87,31 @@ describe('DashboardFilters', () => {
     });
   });
 
-  // ── (b) Min capacity input ───────────────────────────────────────────────
+  // ── (b) No capacity control; remaining filters still AND ─────────────────
 
-  describe('(b) min capacity input', () => {
-    it('calls onChange with capacityMin as a number when the min input changes', () => {
-      const { onChange } = setup();
+  describe('(b) no capacity control, remaining filters still combine', () => {
+    it('renders no capacity input or clear button', () => {
+      setup();
+      expect(screen.queryAllByLabelText(/capacity/i)).toHaveLength(0);
+      expect(screen.queryAllByText(/capacity/i)).toHaveLength(0);
+      expect(screen.queryByRole('button', { name: /capacity/i })).not.toBeInTheDocument();
+    });
 
-      const minInput = screen.getByLabelText('Min capacity (t)');
-      fireEvent.change(minInput, { target: { value: '100' } });
+    it('keeps the other active filters when one filter changes (AND)', () => {
+      const { onChange } = setup({ crop: 'sorghum', country: 'TZ', search: 'seed' });
+
+      fireEvent.change(screen.getByLabelText('Filter by actor type'), {
+        target: { value: 'cooperative' },
+      });
 
       expect(onChange).toHaveBeenCalledTimes(1);
-      const nextQuery: ActorsQuery = onChange.mock.calls[0][0];
-      expect(nextQuery.capacityMin).toBe(100);
-      expect(typeof nextQuery.capacityMin).toBe('number');
-      expect(nextQuery.page).toBe(1);
-    });
-
-    it('emits capacityMin as undefined for an empty min input', () => {
-      const { onChange } = setup({ capacityMin: 50 });
-
-      fireEvent.change(screen.getByLabelText('Min capacity (t)'), {
-        target: { value: '' },
+      expect(onChange.mock.calls[0][0]).toEqual({
+        crop: 'sorghum',
+        country: 'TZ',
+        search: 'seed',
+        role: 'cooperative',
+        page: 1,
       });
-
-      expect(onChange.mock.calls[0][0].capacityMin).toBeUndefined();
-    });
-
-    it('treats negative min input as undefined', () => {
-      const { onChange } = setup();
-
-      fireEvent.change(screen.getByLabelText('Min capacity (t)'), {
-        target: { value: '-10' },
-      });
-
-      expect(onChange.mock.calls[0][0].capacityMin).toBeUndefined();
-    });
-
-    it('emits capacityMax as a number when the max input changes', () => {
-      const { onChange } = setup();
-
-      fireEvent.change(screen.getByLabelText('Max capacity (t)'), {
-        target: { value: '500' },
-      });
-
-      expect(onChange.mock.calls[0][0].capacityMax).toBe(500);
-      expect(onChange.mock.calls[0][0].page).toBe(1);
     });
   });
 
@@ -166,51 +141,6 @@ describe('DashboardFilters', () => {
 
     it('has an accessible label for the search input', () => {
       expect(screen.getByLabelText('Search actors by name')).toBeInTheDocument();
-    });
-
-    it('has an accessible label for the min capacity input', () => {
-      expect(screen.getByLabelText('Min capacity (t)')).toBeInTheDocument();
-    });
-
-    it('has an accessible label for the max capacity input', () => {
-      expect(screen.getByLabelText('Max capacity (t)')).toBeInTheDocument();
-    });
-  });
-
-  // ── (d) Clear capacity ───────────────────────────────────────────────────
-
-  describe('(d) clearing capacity resets to undefined', () => {
-    it('renders the Clear button when both capacity fields have values', () => {
-      setup(FILTERS_WITH_CAPACITY);
-      expect(screen.getByRole('button', { name: 'Clear capacity range' })).toBeInTheDocument();
-    });
-
-    it('calls onChange with capacityMin and capacityMax both undefined when Clear is clicked', () => {
-      const { onChange } = setup(FILTERS_WITH_CAPACITY);
-
-      const clearBtn = screen.getByRole('button', { name: 'Clear capacity range' });
-      fireEvent.click(clearBtn);
-
-      expect(onChange).toHaveBeenCalledTimes(1);
-      const nextQuery: ActorsQuery = onChange.mock.calls[0][0];
-      expect(nextQuery.capacityMin).toBeUndefined();
-      expect(nextQuery.capacityMax).toBeUndefined();
-      expect(nextQuery.page).toBe(1);
-    });
-
-    it('does not render the Clear button when no capacity filters are set', () => {
-      setup(EMPTY_FILTERS);
-      expect(screen.queryByRole('button', { name: 'Clear capacity range' })).not.toBeInTheDocument();
-    });
-
-    it('renders the Clear button when only capacityMin is set', () => {
-      setup({ capacityMin: 100 });
-      expect(screen.getByRole('button', { name: 'Clear capacity range' })).toBeInTheDocument();
-    });
-
-    it('renders the Clear button when only capacityMax is set', () => {
-      setup({ capacityMax: 500 });
-      expect(screen.getByRole('button', { name: 'Clear capacity range' })).toBeInTheDocument();
     });
   });
 

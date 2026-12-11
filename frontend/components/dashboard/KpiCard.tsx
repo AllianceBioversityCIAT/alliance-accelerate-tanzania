@@ -29,8 +29,6 @@ export interface KpiCardProps {
   label: string;
   /** Formatted value to display — pass a pre-formatted string or a raw number. */
   value: string | number;
-  /** Optional secondary note below the value (e.g. "over N reporting capacity"). */
-  sublabel?: string;
   /** Optional leading icon (decorative) rendered in a chip. */
   icon?: ReactNode;
   /** Headline tile — inverted Royal Blue surface for visual hierarchy. */
@@ -46,7 +44,6 @@ export interface KpiCardProps {
 export default function KpiCard({
   label,
   value,
-  sublabel,
   icon,
   emphasis = false,
   loading = false,
@@ -98,19 +95,6 @@ export default function KpiCard({
               {value}
             </span>
           )}
-
-          {!loading && sublabel ? (
-            <span
-              className={[
-                'text-xs leading-snug',
-                emphasis ? 'text-primary-fg' : 'text-muted',
-              ].join(' ')}
-            >
-              {sublabel}
-            </span>
-          ) : loading && sublabel ? (
-            <Skeleton className="h-3 w-32 mt-1" />
-          ) : null}
         </dd>
       </dl>
     </div>

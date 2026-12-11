@@ -3,15 +3,17 @@
  * Unit tests for RegistrationForm (T-17, FR-2 scenarios 2-4).
  *
  * Covers:
- *   - all five fieldsets render (Identity, Location, Crops & capacity,
+ *   - all five fieldsets render (Identity, Location, Crops,
  *     Contact, Data protection & consent)
  *   - all ten canonical trader types are offered with labels
  *   - GPS-optional copy is present (A25)
  *   - (`actors/public-profile-disclosure` T-20) the `contactPerson` and
  *     `otherCrops` fields each carry the applicant-facing "Shown on your
  *     public profile once your registration is approved" hint
- *   - the literal FR-2 scenario 2 trio: negative capacity, malformed email,
- *     no crop selected — count + one inline message each
+ *   - an FR-2 scenario 2 style trio: blank phone, malformed email,
+ *     no crop selected — count + one inline message each (the original trio's
+ *     negative capacity went with the capacity field, pabra-display-changes FR-5)
+ *   - no capacity input, and a submit without one reaches `onValidated`
  *   - summary and inline messages provably derive from the SAME `errors`
  *     object — fixing one field clears it from both simultaneously
  *   - aria-describedby links each inline error to its input (including the
@@ -135,9 +137,6 @@ async function fillMinimalValidForm(user: ReturnType<typeof userEvent.setup>) {
   });
   await selectRegion(user, 'Arusha');
   fireEvent.click(screen.getByLabelText(/^sorghum/i));
-  fireEvent.change(screen.getByLabelText(/capacity \(tons\)/i), {
-    target: { value: '10' },
-  });
   fireEvent.change(screen.getByLabelText(/contact person/i), {
     target: { value: 'Jane Doe' },
   });
@@ -161,9 +160,17 @@ describe('RegistrationForm — structure', () => {
     render(<RegistrationForm onValidated={jest.fn()} />);
     expect(screen.getByRole('group', { name: 'Identity' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Location' })).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Crops & capacity' })).toBeInTheDocument();
+    // Two groups share the name now: the fieldset ("Crops", renamed from
+    // "Crops & capacity") and the checkbox group inside it, labelled "Crops".
+    expect(screen.getAllByRole('group', { name: 'Crops' })).toHaveLength(2);
     expect(screen.getByRole('group', { name: 'Contact' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Data protection & consent' })).toBeInTheDocument();
+  });
+
+  it('has no capacity input (pabra-display-changes FR-5 5.1)', () => {
+    render(<RegistrationForm onValidated={jest.fn()} />);
+    expect(screen.queryAllByLabelText(/capacity/i)).toHaveLength(0);
+    expect(screen.queryAllByText(/capacity/i)).toHaveLength(0);
   });
 
   it('offers all ten canonical trader types with human-readable labels (FR-2 scenario 4)', () => {
@@ -251,24 +258,25 @@ describe('RegistrationForm — error contract (one source, not two)', () => {
   /**
    * The literal trio from requirements.md FR-2 scenario 2 (line 154): "an
    * applicant whose capacity is negative, whose email is malformed, and who
-   * has selected no main crop." Attempt 1 substituted phone-blank for the
+   * has selected no main crop." Capacity is retired, so the trio below swaps
+   * the negative capacity for a blank phone: still one required-field error,
+   * one format error, one selection error." Attempt 1 substituted phone-blank for the
    * malformed-email case, which proved the error-summary MACHINE but never
    * exercised the scenario the requirement actually names (Reviewer FAIL,
    * attempt 2) — email format validation did not exist yet for it to fail.
    */
-  it('the FR-2 scenario 2 trio (negative capacity, malformed email, no crop) shows a count plus one inline message each, in agreement', async () => {
+  it('the FR-2 scenario 2 trio (blank phone, malformed email, no crop) shows a count plus one inline message each, in agreement', async () => {
     const user = userEvent.setup();
     render(<RegistrationForm onValidated={jest.fn()} />);
 
-    // Everything valid EXCEPT: capacity negative, malformed email, no crop selected.
+    // Everything valid EXCEPT: phone blank, malformed email, no crop selected.
     fireEvent.change(screen.getByLabelText(/organisation name/i), {
       target: { value: 'Kilimanjaro Seed Co-op' },
     });
     fireEvent.change(screen.getByLabelText(/^main actor type/i), { target: { value: 'seed_company' } });
     await selectRegion(user, 'Arusha');
-    fireEvent.change(screen.getByLabelText(/capacity \(tons\)/i), { target: { value: '-5' } });
     fireEvent.change(screen.getByLabelText(/contact person/i), { target: { value: 'Jane Doe' } });
-    fireEvent.change(screen.getByLabelText(/^phone/i), { target: { value: '+255700000000' } });
+    fireEvent.change(screen.getByLabelText(/^phone/i), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText(/^email/i), { target: { value: 'not-an-email' } });
     fireEvent.click(
       screen.getByLabelText('I have read and accept the Data Protection & Participant Consent Policy.'),
@@ -281,12 +289,12 @@ describe('RegistrationForm — error contract (one source, not two)', () => {
     expect(summary).toHaveTextContent('3 fields need attention:');
 
     // One inline message each — queried by the field, not the summary.
-    expect(screen.getByText('Capacity must be 0 or greater.')).toBeInTheDocument();
+    expect(screen.getByText('Phone is required.')).toBeInTheDocument();
     expect(screen.getByText('Select at least one crop.')).toBeInTheDocument();
     expect(screen.getByText('Enter a valid email address.')).toBeInTheDocument();
 
     // Summary lists the exact same three fields.
-    expect(summary).toHaveTextContent('Capacity (tons)');
+    expect(summary).toHaveTextContent('Phone');
     expect(summary).toHaveTextContent('Crops');
     expect(summary).toHaveTextContent('Email');
   });
@@ -361,9 +369,8 @@ describe('RegistrationForm — error contract (one source, not two)', () => {
     });
     fireEvent.change(screen.getByLabelText(/^main actor type/i), { target: { value: 'seed_company' } });
     await selectRegion(user, 'Arusha');
-    fireEvent.change(screen.getByLabelText(/capacity \(tons\)/i), { target: { value: '-5' } });
     fireEvent.change(screen.getByLabelText(/contact person/i), { target: { value: 'Jane Doe' } });
-    fireEvent.change(screen.getByLabelText(/^phone/i), { target: { value: '+255700000000' } });
+    fireEvent.change(screen.getByLabelText(/^phone/i), { target: { value: '' } });
     fireEvent.change(screen.getByLabelText(/^email/i), { target: { value: 'not-an-email' } });
     fireEvent.click(
       screen.getByLabelText('I have read and accept the Data Protection & Participant Consent Policy.'),
@@ -403,7 +410,11 @@ describe('RegistrationForm — error contract (one source, not two)', () => {
 
     // The crops checkbox GROUP (not a checkbox) carries the association —
     // Reviewer FAIL, attempt 2: no control pointed at the crops error at all.
-    const cropsGroup = screen.getByRole('group', { name: 'Crops' });
+    // (Two groups are named "Crops": the fieldset and this checkbox group — only
+    // the checkbox group carries the error association.)
+    const cropsGroup = screen
+      .getAllByRole('group', { name: 'Crops' })
+      .find((g) => g.getAttribute('aria-describedby'))!;
     const cropsDescribedBy = cropsGroup.getAttribute('aria-describedby');
     expect(cropsDescribedBy).toBeTruthy();
     const cropsErrorEl = document.getElementById(cropsDescribedBy!);
@@ -518,7 +529,6 @@ describe('RegistrationForm — GPS pairing and payload construction', () => {
     fireEvent.change(screen.getByLabelText(/^main actor type/i), { target: { value: 'seed_company' } });
     await selectRegion(user, 'Arusha');
     fireEvent.click(screen.getByLabelText(/^sorghum/i));
-    fireEvent.change(screen.getByLabelText(/capacity \(tons\)/i), { target: { value: '10' } });
     fireEvent.change(screen.getByLabelText(/contact person/i), { target: { value: 'Jane Doe' } });
     fireEvent.change(screen.getByLabelText(/^phone/i), { target: { value: '+255700000000' } });
     fireEvent.change(screen.getByLabelText(/^email/i), { target: { value: 'jane@kilimanjaroseed.co.tz' } });
@@ -549,7 +559,6 @@ describe('RegistrationForm — GPS pairing and payload construction', () => {
       region: 'Arusha',
       contactPerson: 'Jane Doe',
       phone: '+255700000000',
-      capacityTons: 10,
       crops: ['sorghum'],
     });
     // `email` travels as a THIRD, top-level argument — never a property of

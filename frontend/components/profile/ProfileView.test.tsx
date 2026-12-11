@@ -145,14 +145,11 @@ describe('ProfileView', () => {
       expect(screen.queryByText('Groundnut')).not.toBeInTheDocument();
     });
 
-    it('renders the Operational Capacity section heading', () => {
+    it('renders no Operational Capacity section and no capacity text (FR-5)', () => {
       renderProfile();
-      expect(screen.getByRole('heading', { name: 'Operational Capacity', level: 2 })).toBeInTheDocument();
-    });
-
-    it('renders capacity with unit when capacityTons is set', () => {
-      renderProfile();
-      expect(screen.getByText(/500/)).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Operational Capacity' })).not.toBeInTheDocument();
+      expect(screen.queryAllByText(/capacity/i)).toHaveLength(0);
+      expect(screen.queryAllByText(/metric tonnes/i)).toHaveLength(0);
     });
 
     it('renders the Contact section heading (ProfileContact replaces the locked panel, FR-6)', () => {
@@ -174,21 +171,14 @@ describe('ProfileView', () => {
 
     it('renders "—" when district is null', () => {
       renderProfile();
-      // ProfileLocation renders "—" for null district; ProfileCapacity also
-      // renders "—" for null capacity — use getAllBy since both may appear
+      // ProfileLocation renders "—" for null district; other empty rows
+      // (ProfileContact) render it too — use getAllBy since several may appear
       expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(1);
     });
 
     it('renders the single crop chip', () => {
       renderProfile();
       expect(screen.getByText('Groundnut')).toBeInTheDocument();
-    });
-
-    it('renders "—" capacity when capacityTons is null', () => {
-      renderProfile();
-      // ProfileCapacity renders "—" for null capacityTons (distinct from district em-dash)
-      const dashes = screen.getAllByText('—');
-      expect(dashes.length).toBeGreaterThanOrEqual(1);
     });
 
     it('does not render GPS coordinates when gps is null', () => {

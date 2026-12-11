@@ -34,10 +34,6 @@ export default function ConsentRecordPreview({ record }: Readonly<{ record: Publ
     { label: 'Country', value: countryName(record.country) || DASH },
     { label: 'Region', value: record.region || DASH },
     { label: 'District', value: record.district || DASH },
-    {
-      label: 'Annual capacity',
-      value: record.capacityTons != null ? `${record.capacityTons.toLocaleString()} t` : DASH,
-    },
     { label: 'Crops', value: cropList(record.crops) },
     { label: 'Other crops', value: record.otherCrops || DASH },
     { label: 'Contact person', value: record.contactPerson || DASH },

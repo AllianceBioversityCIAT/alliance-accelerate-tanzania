@@ -132,7 +132,6 @@ export interface AdminRegistrationPayload {
   crops: string[];
   /** Persisted to `Actor.otherCrops` on approval; published once consent is `GRANTED` (`actors/public-profile-disclosure` FR-4). */
   otherCrops: string | null;
-  capacityTons: number;
   phone: string;
 }
 

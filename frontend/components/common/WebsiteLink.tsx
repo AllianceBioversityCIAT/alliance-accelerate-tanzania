@@ -15,6 +15,12 @@
 // `!text-primary` — the `!` is load-bearing in the popup: `leaflet.css`'s
 // `.leaflet-container a { color: … }` (0,1,1) beats a plain utility (0,1,0),
 // the same trap ActorPopup's "View Profile" anchor documents.
+//
+// `relative` is load-bearing too: the `sr-only` span is absolutely positioned,
+// and without a positioned ancestor its containing block is far above the
+// anchor, so `truncate`'s overflow clip never reaches it. For a host that
+// overflows (a long website) the span then sits past the visible text and
+// widens the whole PAGE (measured: /dashboard scrollWidth 694 at a 375px viewport).
 
 /** The parsed URL when `value` is a usable `http(s)` website, else `null`. */
 function parseHttpUrl(value: string | null | undefined): URL | null {
@@ -39,7 +45,7 @@ export default function WebsiteLink({ website }: Readonly<{ website: string | nu
       target="_blank"
       rel="noopener noreferrer nofollow"
       title={website}
-      className="inline-block max-w-full truncate rounded-sm align-bottom !text-primary underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className="relative inline-block max-w-full truncate rounded-sm align-bottom !text-primary underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
       {host}
       <span className="sr-only"> (opens in a new tab)</span>
