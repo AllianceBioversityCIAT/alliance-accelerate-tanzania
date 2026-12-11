@@ -17,6 +17,7 @@ import React from 'react';
 import { render, screen, within } from '@testing-library/react';
 import ShortlistTable from './ShortlistTable';
 import type { PublicActor, ActorsQuery } from '@/lib/api/actors';
+import { ADDITIONAL_TYPE_LEAK, withStaleAdditionalTypes } from '@/test-utils/stale-additional-types';
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -31,7 +32,7 @@ function makeActor(overrides: Partial<PublicActor> = {}): PublicActor {
     country: 'TZ',
     district: 'Kondoa',
     traderType: 'seed_company',
-    additionalTraderTypes: [],
+    website: null,
     capacityTons: 200,
     crops: ['sorghum', 'common_bean'],
     gps: null,
@@ -286,13 +287,50 @@ describe('ShortlistTable — empty state', () => {
   });
 });
 
-describe('ShortlistTable — additional types', () => {
-  it('shows the main type with +N and the full list as title', () => {
-    const actor = makeActor({ traderType: 'cooperative', additionalTraderTypes: ['offtaker'] });
+describe('ShortlistTable — website in place of additional types (pabra-display-changes T-6)', () => {
+  it('shows the main type only: no additional type, "+N" or "Other types", even from a stale response (FR-3 3.4)', () => {
+    // The fixture carries a runtime-only `additionalTraderTypes` (see
+    // test-utils/stale-additional-types.ts); a table still reading it would
+    // print "Cooperative +2" and the extra labels.
+    const actor = withStaleAdditionalTypes(makeActor({ traderType: 'cooperative' }));
     render(<ShortlistTable actors={[actor]} filters={EMPTY_FILTERS} />);
-    const visible = screen.getByText('Cooperative +1');
-    expect(visible.parentElement).toHaveAttribute('title', 'Cooperative, Offtaker');
-    expect(visible.nextElementSibling).toHaveClass('sr-only');
-    expect(visible.nextElementSibling).toHaveTextContent('Cooperative, Offtaker');
+    const row = screen.getAllByRole('row')[1];
+    expect(within(row).getByText('Cooperative')).toBeInTheDocument();
+    expect(row.textContent).not.toMatch(ADDITIONAL_TYPE_LEAK);
+    expect(row.querySelector('[title]')).toBeNull();
+  });
+
+  it('has a Website column header beside Capacity (t)', () => {
+    render(<ShortlistTable actors={[makeActor()]} filters={EMPTY_FILTERS} />);
+    const headers = screen.getAllByRole('columnheader').map((h) => h.textContent);
+    expect(headers).toEqual(['Name', 'Region / District', 'Type', 'Crops', 'Website', 'Capacity (t)']);
+  });
+
+  it('shows the website as a new-tab link in the row (FR-2 2.3)', () => {
+    const actor = withStaleAdditionalTypes(makeActor({ website: 'https://www.kilimo.example.org/' }));
+    render(<ShortlistTable actors={[actor]} filters={EMPTY_FILTERS} />);
+    const link = within(screen.getAllByRole('row')[1]).getByRole('link', { name: /kilimo\.example\.org/ });
+    expect(link).toHaveAttribute('href', 'https://www.kilimo.example.org/');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer nofollow');
+    expect(link).toHaveTextContent('kilimo.example.org');
+  });
+
+  it('without a website: no link, no placeholder, and the main type still shows (FR-2 2.4)', () => {
+    render(<ShortlistTable actors={[makeActor({ website: null })]} filters={EMPTY_FILTERS} />);
+    const row = screen.getAllByRole('row')[1];
+    // Only the profile link is present.
+    expect(within(row).getAllByRole('link')).toHaveLength(1);
+    expect(within(row).getByText('Seed Company')).toBeInTheDocument();
+    // The website cell is empty: no text, no em-dash placeholder.
+    const cells = within(row).getAllByRole('cell');
+    expect(cells[4].textContent).toBe('');
+  });
+
+  it('renders no link for an unsafe stored scheme (FR-2 2.5)', () => {
+    render(<ShortlistTable actors={[makeActor({ website: 'javascript:alert(1)' })]} filters={EMPTY_FILTERS} />);
+    const row = screen.getAllByRole('row')[1];
+    expect(within(row).getAllByRole('link')).toHaveLength(1);
+    expect(row.innerHTML).not.toContain('javascript:');
   });
 });

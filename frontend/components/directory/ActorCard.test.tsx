@@ -17,6 +17,7 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import ActorCard from './ActorCard';
 import type { PublicActor } from '@/lib/api/actors';
+import { ADDITIONAL_TYPE_LEAK, withStaleAdditionalTypes } from '@/test-utils/stale-additional-types';
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -28,7 +29,7 @@ const ACTOR_FULL: PublicActor = {
   country: 'TZ',
   district: 'Dodoma Urban',
   traderType: 'seed_company',
-  additionalTraderTypes: [],
+  website: null,
   capacityTons: 500,
   crops: ['sorghum', 'common_bean'],
   gps: { lat: -6.17, long: 35.74 },
@@ -44,7 +45,7 @@ const ACTOR_SPARSE: PublicActor = {
   country: 'TZ',
   district: null,
   traderType: 'cooperative',
-  additionalTraderTypes: [],
+  website: null,
   capacityTons: null,
   crops: ['groundnut'],
   gps: null,
@@ -172,5 +173,37 @@ describe('ActorCard', () => {
 
     expect(screen.queryByText(/phone/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/email/i)).not.toBeInTheDocument();
+  });
+});
+
+// ── Website in the role slot; additional types gone (pabra-display-changes T-6) ──
+
+describe('ActorCard — website and additional types', () => {
+  it('shows the website as a new-tab link below the main badge (FR-2 2.3)', () => {
+    render(<ActorCard actor={{ ...ACTOR_FULL, website: 'https://www.dodoma-seeds.example.org/' }} />);
+    const link = screen.getByRole('link', { name: /dodoma-seeds\.example\.org/ });
+    expect(link).toHaveAttribute('href', 'https://www.dodoma-seeds.example.org/');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer nofollow');
+    expect(screen.getByText('Seed Company')).toBeInTheDocument();
+  });
+
+  it('shows no additional type, "+N" or "Other types" for an actor that carries one (FR-3 3.4)', () => {
+    render(<ActorCard actor={withStaleAdditionalTypes({ ...ACTOR_FULL, website: 'https://x.example.org' })} />);
+    const text = screen.getByRole('article').textContent ?? '';
+    expect(text).not.toMatch(ADDITIONAL_TYPE_LEAK);
+    expect(screen.getByText('Seed Company')).toBeInTheDocument();
+  });
+
+  it('without a website: no website link or placeholder, main type still shown (FR-2 2.4)', () => {
+    render(<ActorCard actor={withStaleAdditionalTypes(ACTOR_FULL)} />);
+    expect(screen.getAllByRole('link')).toHaveLength(1); // View Profile only
+    expect(screen.getByText('Seed Company')).toBeInTheDocument();
+    expect(screen.queryByText(/opens in a new tab/)).not.toBeInTheDocument();
+  });
+
+  it('renders no link for an unsafe stored scheme (FR-2 2.5)', () => {
+    render(<ActorCard actor={{ ...ACTOR_FULL, website: 'javascript:alert(1)' }} />);
+    expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 });

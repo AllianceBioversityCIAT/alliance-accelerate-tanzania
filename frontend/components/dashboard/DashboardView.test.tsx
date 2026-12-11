@@ -100,7 +100,7 @@ function makeActor(overrides: Partial<PublicActor> = {}): PublicActor {
     country: 'TZ',
     district: 'Kondoa',
     traderType: 'seed_company',
-    additionalTraderTypes: [],
+    website: null,
     capacityTons: 200,
     crops: ['sorghum'],
     gps: { lat: -6.17, long: 35.74 },

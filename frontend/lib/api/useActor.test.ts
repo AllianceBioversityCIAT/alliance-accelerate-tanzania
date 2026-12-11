@@ -49,7 +49,7 @@ const VALID_ACTOR: PublicActorDetail = {
   country: 'TZ',
   district: 'Mbeya Urban',
   traderType: 'seed_company',
-  additionalTraderTypes: [],
+  website: null,
   capacityTons: 500,
   crops: ['sorghum', 'common_bean'],
   gps: { lat: -8.9, long: 33.46 },

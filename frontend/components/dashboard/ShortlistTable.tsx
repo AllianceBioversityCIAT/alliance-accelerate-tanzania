@@ -16,9 +16,9 @@
 
 import Link from 'next/link';
 import type { PublicActor, ActorsQuery } from '@/lib/api/actors';
-import { roleSummary } from '@/lib/content/roles';
+import { roleLabel } from '@/lib/content/roles';
 import { formatLocation } from '@/lib/content/countries';
-import { RoleSummaryText } from '@/components/map/RoleBadge';
+import WebsiteLink from '@/components/common/WebsiteLink';
 import { CROPS } from '@/lib/content/crops';
 import { encodeFilters } from '@/lib/dashboard/filters-url';
 
@@ -54,8 +54,8 @@ function cropNames(slugs: PublicActor['crops']): string {
 /**
  * Accessible shortlist table for the Discovery Dashboard.
  *
- * Columns: Name (linked to /profile?id=<id>), Region/District, Type, Crops,
- * Capacity (t).  Caps at `maxRows`; renders a "See all N in the Directory →"
+ * Columns: Name (linked to /profile?id=<id>), Region/District, Type (main
+ * type only), Crops, Website, Capacity (t).  Caps at `maxRows`; renders a "See all N in the Directory →"
  * overflow link when needed.  Empty state when actors is empty.
  *
  * Usage:
@@ -112,6 +112,9 @@ export default function ShortlistTable({
             <th scope="col" className="py-2 pr-4">
               Crops
             </th>
+            <th scope="col" className="py-2 pr-4">
+              Website
+            </th>
             <th scope="col" className="py-2 text-right">
               Capacity (t)
             </th>
@@ -128,7 +131,7 @@ export default function ShortlistTable({
               country,
               district,
               traderType,
-              additionalTraderTypes,
+              website,
               capacityTons,
               crops,
             } = actor;
@@ -155,13 +158,23 @@ export default function ShortlistTable({
                 {/* Region / District */}
                 <td className="py-3 pr-4 text-muted">{location}</td>
 
-                {/* Actor type — human-readable label */}
-                <td className="py-3 pr-4 text-muted" title={roleSummary(traderType, additionalTraderTypes).title}>
-                  <RoleSummaryText traderType={traderType} additionalTraderTypes={additionalTraderTypes} />
-                </td>
+                {/* Actor type — main type only; additional types are not public */}
+                <td className="py-3 pr-4 text-muted">{roleLabel(traderType)}</td>
 
                 {/* Crops — comma-separated names */}
                 <td className="py-3 pr-4 text-muted">{cropNames(crops)}</td>
+
+                {/*
+                  Website — empty cell, no placeholder, when there is none
+                  (FR-2 2.4). The width clamp sits on a block-level child, not
+                  the <td>: `truncate` on a cell floors max-width out
+                  (frontend/CLAUDE.md, sticky-column note).
+                */}
+                <td className="py-3 pr-4">
+                  <div className="max-w-48">
+                    <WebsiteLink website={website} />
+                  </div>
+                </td>
 
                 {/* Capacity (t) — right-aligned; em-dash when unavailable */}
                 <td className="py-3 text-right text-muted">

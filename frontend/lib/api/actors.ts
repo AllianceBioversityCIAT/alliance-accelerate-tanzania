@@ -58,8 +58,8 @@ export interface PublicActorListItem {
     | 'digital_service_provider'
     | 'qds_producer'
     | 'bulk_buyer';
-  /** Other types beyond the main one; `[]` when none, never contains `traderType`. */
-  additionalTraderTypes: PublicActorListItem['traderType'][];
+  // No additional-types list here: no public read returns one any more
+  // (pabra-display-changes FR-3). A public render that names it is a compile error.
   capacityTons?: number | null;
   crops: ('sorghum' | 'common_bean' | 'groundnut')[];
   // Approximate (the 0.1° cell centre), never the stored point.
@@ -72,6 +72,13 @@ export interface PublicActorListItem {
   // block.
   sex: string | null;
   otherCrops: string | null;
+  /**
+   * The actor's own site, published for a GRANTED actor (pabra-display-changes
+   * FR-2). Required and `| null`, mirroring the backend projection exactly.
+   * The server only ever stores `http(s)` values, but `WebsiteLink` re-checks
+   * the scheme before it makes an `href` of this.
+   */
+  website: string | null;
 }
 
 /**

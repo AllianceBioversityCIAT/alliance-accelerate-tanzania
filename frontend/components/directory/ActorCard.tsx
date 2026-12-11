@@ -4,7 +4,7 @@
 //
 // Displays (per FR-1, design.md §5):
 //   • Actor name (traderName) — accessible heading
-//   • RoleBadge (role label + color swatch)
+//   • RoleBadge (main type label + color swatch), then the website link when present
 //   • Region · District (district optional — never shows null/undefined)
 //   • Crop chips — token-colored, one per crops[] slug (reuses ActorPopup approach)
 //   • Capacity (capacityTons + " t"; shown as "—" when null/undefined)
@@ -19,6 +19,7 @@ import type { PublicActor } from '@/lib/api/actors';
 import { formatLocation } from '@/lib/content/countries';
 import { CROPS } from '@/lib/content/crops';
 import { RoleBadges } from '@/components/map/RoleBadge';
+import WebsiteLink from '@/components/common/WebsiteLink';
 
 // ── Crop chip helper (mirrors ActorPopup.tsx) ─────────────────────────────────
 
@@ -82,8 +83,10 @@ export default function ActorCard({ actor }: ActorCardProps) {
       </h2>
 
       {/* ── Role badge ────────────────────────────────────────────────────── */}
-      <div className="mb-2">
-        <RoleBadges traderType={traderType} additionalTraderTypes={actor.additionalTraderTypes} />
+      {/* Main type, then the website below it (nothing when there is none). */}
+      <div className="mb-2 flex flex-col items-start gap-1 text-xs">
+        <RoleBadges traderType={traderType} />
+        <WebsiteLink website={actor.website} />
       </div>
 
       {/* ── Region · District ─────────────────────────────────────────────── */}

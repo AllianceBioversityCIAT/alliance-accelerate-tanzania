@@ -8,10 +8,12 @@
  *  (d) median for odd and even reporting sets
  *  (e) distinct regionsCovered / actorTypes
  *  (f) byCrop counts an actor under each of its crops (multi-crop actor)
+ *  (g) main type only: an additional type is neither charted nor counted
  */
 
 import { aggregate } from './aggregate';
 import type { PublicActor } from '@/lib/api/actors';
+import { withStaleAdditionalTypes } from '@/test-utils/stale-additional-types';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -21,7 +23,7 @@ function makeActor(overrides: Partial<PublicActor> & Pick<PublicActor, 'id'>): P
     region: 'Dodoma',
     country: 'TZ',
     traderType: 'cooperative',
-    additionalTraderTypes: [],
+    website: null,
     crops: ['sorghum'],
     capacityTons: null,
     sex: null,
@@ -47,25 +49,32 @@ describe('aggregate — empty input', () => {
   });
 });
 
-// ── additional types ─────────────────────────────────────────────────────────
+// ── additional types are not counted (pabra-display-changes FR-3 3.3) ────────
 
-describe('aggregate — additional actor types', () => {
+describe('aggregate — main type only', () => {
+  // A stale response: the runtime object still carries an additional type
+  // (see test-utils/stale-additional-types.ts). A typed fixture cannot, and an
+  // actor with no additional type would make these assertions inert.
   const actors: PublicActor[] = [
-    makeActor({ id: '1', traderType: 'cooperative', additionalTraderTypes: ['seed_company', 'offtaker'] }),
-    makeActor({ id: '2', traderType: 'seed_company' }),
+    withStaleAdditionalTypes(makeActor({ id: '1', traderType: 'cooperative' })),
   ];
 
-  it('counts an actor under its main type AND each additional type', () => {
-    const byType = Object.fromEntries(aggregate(actors).byType.map((p) => [p.label, p.value]));
-    expect(byType).toEqual({ cooperative: 1, seed_company: 2, offtaker: 1 });
+  it('counts an actor under its main type only: byType is [main]', () => {
+    expect(aggregate(actors).byType.map((p) => [p.label, p.value])).toEqual([['cooperative', 1]]);
   });
 
-  it('counts additional types in the distinct actor-types KPI', () => {
-    expect(aggregate(actors).kpis.actorTypes).toBe(3);
+  it('counts only the main type in the distinct actor-types KPI', () => {
+    expect(aggregate(actors).kpis.actorTypes).toBe(1);
   });
 
-  it('does not change matchingCount', () => {
-    expect(aggregate(actors).kpis.matchingCount).toBe(2);
+  it('bars sum to the number of actors', () => {
+    const mixed = [
+      withStaleAdditionalTypes(makeActor({ id: '1', traderType: 'cooperative' })),
+      makeActor({ id: '2', traderType: 'seed_company' }),
+    ];
+    const result = aggregate(mixed);
+    expect(result.byType.reduce((s, p) => s + p.value, 0)).toBe(2);
+    expect(result.kpis.matchingCount).toBe(2);
   });
 });
 

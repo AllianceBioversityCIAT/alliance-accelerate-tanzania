@@ -102,7 +102,7 @@ Error envelope for an invalid website: the existing 400 `{ statusCode, error, me
 | Forms | `ActorForm.tsx`, `RegistrationForm.tsx`: remove the capacity input. The registration "Crops & capacity" fieldset is renamed "Crops". Add a "Website" input (optional, `type="url"`, `inputMode="url"`) to the Identity fieldset. Server errors on `website` map to the field through the existing `details` mapping. |
 | Admin | `ActorsTable` capacity column, `RegistrationDetailPanel` capacity row: removed. Website row added to the detail panel. |
 | Content | `lib/content/intake-required-fields.ts` drops `capacityTons`. |
-| Comments | Comments naming capacity in kept files are rewritten or removed (e.g. `ProfileContact.tsx:20`, `useDashboardActors.ts`), so the NFR-3 grep finds only the schema comment and frozen migrations (JD-10). |
+| Comments | Comments naming capacity in kept files are rewritten or removed (e.g. `ProfileContact.tsx:20`, `useDashboardActors.ts`), so the NFR-3 grep finds, in production code, only the schema comment and frozen migrations (JD-10; test files are excluded from that grep since the 2026-12-11 NFR-3 amendment). |
 
 ### 5.5 Page modes
 

@@ -91,7 +91,9 @@ export function aggregate(actors: PublicActor[]): DashboardAggregate {
     if (actor.region && actor.region.trim() !== '') {
       regionSet.add(`${actor.country}|${actor.region}`);
     }
-    const types = [actor.traderType, ...(actor.additionalTraderTypes ?? [])];
+    // Main type only: the public no longer sees additional types, so neither
+    // the type chart nor the "Actor types" KPI counts them (pabra-display-changes FR-3 3.3).
+    const types = [actor.traderType];
     for (const t of types) typeSet.add(t);
 
     // --- Capacity reporting subset ---
@@ -101,7 +103,7 @@ export function aggregate(actors: PublicActor[]): DashboardAggregate {
     }
 
     // --- byType (all actors) ---
-    // Main + additional types count equally, so bars can sum above the total.
+    // One bar count per actor's main type, so the bars sum to the total.
     for (const t of types) typeCount.set(t, (typeCount.get(t) ?? 0) + 1);
 
     // --- byCrop (all actors, multi-crop) ---

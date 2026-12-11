@@ -37,7 +37,7 @@ function makeActor(id: string, overrides: Partial<PublicActor> = {}): PublicActo
     region: 'Dodoma',
     country: 'TZ',
     traderType: 'cooperative',
-    additionalTraderTypes: [],
+    website: null,
     crops: ['sorghum'],
     capacityTons: null,
     sex: null,
