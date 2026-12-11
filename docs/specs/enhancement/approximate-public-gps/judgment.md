@@ -27,7 +27,7 @@ Confirmed = reported by both judges. Suspect = one judge; the architect's settli
 | JD-11 | suspect | SUGGESTION | DD-4 ring rule ambiguous when n < 6k (2 markers: 180° apart or first 2 of 6 slots?); an actor's offset depends on the visible group, so it can change while a filter is active (Scenario 4.2 only needs "restore"). | A J-9 · B J-11 (different aspects) | Design DD-4 |
 | JD-12 | info | — | Input with more than 7 decimals can round across an edge (39.19999996 → 39.25). Unreachable with `Decimal(10,7)` storage. | A J-10 | — |
 
-**Counts:** confirmed 5 (1 severe, 4 warning) · suspect 7 (1 severe settled true, 5 warning, 1 suggestion) · contradictions 0 · info 1.
+**Counts:** confirmed 5 (1 severe, 4 warning) · suspect 6 (1 severe settled true, 4 warning, 1 suggestion) *(corrected 2026-12-11 at validation, W-7: read "suspect 7 … 5 warning"; the suspects are JD-6…JD-11)* · contradictions 0 · info 1.
 
 **Premise Ledger tally (both judges):** 10 confirmed, 1 citation not reproducing (P-6), 0 contradicted on substance, 0 not re-run.
 

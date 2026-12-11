@@ -141,4 +141,4 @@ None. No migration, no new column, no backfill. Stored precision (`Decimal(10,7)
 | ID | Question | Owner | Default |
 |---|---|---|---|
 | OQ-1 | Cell size: 0.1° (≈ 11 km), 0.05° (≈ 5.5 km) or 0.25° (≈ 28 km)? | PABRA | 0.1° |
-| OQ-2 | Should the profile say "Approximate area" instead of simply dropping the coordinates row? | User (design phase) | Drop the row; the region/district already conveys the area |
+| OQ-2 | Should the profile say "Approximate area" instead of simply dropping the coordinates row? | User (design phase) | **Resolved 2026-12-10 (design §5.1):** drop the row, no replacement text; the region/district already conveys the area |

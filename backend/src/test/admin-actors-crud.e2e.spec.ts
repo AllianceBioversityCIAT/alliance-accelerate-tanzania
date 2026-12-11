@@ -953,6 +953,19 @@ describe('Admin actors CRUD e2e (HTTP + in-memory Prisma)', () => {
       expect(res.body.crops).toEqual(['sorghum', 'common_bean']);
     });
 
+    // enhancement/approximate-public-gps FR-5 Scenario 5.1: public reads return
+    // the 0.1° cell centre (-3.35, 36.65); the Admin read keeps the stored
+    // point. The seed is not a cell centre, so a projected value fails here.
+    it('returns the exact stored GPS point to Admin, not the public cell centre (FR-5 5.1)', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/admin/actors/actor-granted-1')
+        .set(admin)
+        .expect(200);
+
+      expect(res.body.gpsLatitude).toBe(-3.3869);
+      expect(res.body.gpsLongitude).toBe(36.683);
+    });
+
     it('returns 404 for an unknown id', async () => {
       await request(app.getHttpServer())
         .get('/api/v1/admin/actors/does-not-exist')
