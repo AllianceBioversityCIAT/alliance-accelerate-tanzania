@@ -3,7 +3,7 @@
 > **Answer first:** PABRA asked for four changes to what the public site shows about an actor. This spec takes three of them:
 > 1. **1a:** show the actor's **website** where the "additional actor type" badges appear today.
 > 2. **1c:** list **other crops below the main crops**.
-> 3. **4a:** **retire actor capacity**. It stops being collected, required and shown everywhere. The column is **kept, nullable and dormant**, so there is no destructive migration.
+> 3. **4a:** **retire actor capacity**. It stops being collected, required and shown everywhere. *(Superseded in part 2026-12-11/12, see requirements.md FR-5: the admin audit history still shows past capacity changes as recorded.)* The column is **kept, nullable and dormant**, so there is no destructive migration.
 >
 > **1b** (technical support areas) is **deferred**. Its meaning is unconfirmed: does it mean support the actor needs or support it offers? It also requires reviewing the free text before it is published (§6, OQ-3).
 >
@@ -50,14 +50,14 @@ PABRA wants the public profile to describe **how to reach an actor as a business
 
 - **1a:** a GRANTED actor with a website shows it as a link where the additional-type badges are now. An actor without a website shows nothing there, not an empty label.
 - **1c:** on the profile, other crops appear directly under the main-crop chips in the same section.
-- **4a:** capacity is collected nowhere, required nowhere and shown nowhere: not on public or admin screens, the dashboard, the API responses or the import template. Existing values stay in the column, untouched and unread. The dashboard keeps working without its tonnage figures.
+- *(Superseded in part 2026-12-11/12, see requirements.md FR-5: the admin audit history still shows past capacity changes as recorded.)* **4a:** capacity is collected nowhere, required nowhere and shown nowhere: not on public or admin screens, the dashboard, the API responses or the import template. Existing values stay in the column, untouched and unread. The dashboard keeps working without its tonnage figures.
 
 ## 5. Scope
 
 | Item | In scope |
 |---|---|
 | 1c | Move `otherCrops` into `ProfileMarketActivity`, below the chips. Frontend only. Decide whether the popup and card should list them too. |
-| 1a | New nullable `website` column (additive migration). Admin form, registration form, import template (`TEMPLATE_VERSION` bump), Admin projection, and the public list and detail projections. Server-side URL validation (`http`/`https` only). Rendered link with `rel="noopener noreferrer nofollow"`, placed where additional types show today: the six places in §3 (OQ-2). Additional types are hidden from the public: `additionalTraderTypes` leaves `toPublicListItem` / `toPublicDetail` and the six renders. The public role filter, the dashboard type chart and KPI, and `/metrics` `actorTypes` count the **main type only** (OQ-5). The relation, its data, the Admin projection, admin filters and the admin and registration forms are unchanged (OQ-1). |
+| 1a | New nullable `website` column (additive migration). Admin form, registration form, import template (`TEMPLATE_VERSION` bump), Admin projection, and the public list and detail projections. Server-side URL validation (`http`/`https` only). Rendered link with `rel="noopener noreferrer nofollow"`, placed where additional types show today: the six places in §3 (OQ-2). *(Superseded in part 2026-12-11, requirements.md scenario 2.3: the consent preview shows the URL as plain text, so five of the six are links.)* Additional types are hidden from the public: `additionalTraderTypes` leaves `toPublicListItem` / `toPublicDetail` and the six renders. The public role filter, the dashboard type chart and KPI, and `/metrics` `actorTypes` count the **main type only** (OQ-5). The relation, its data, the Admin projection, admin filters and the admin and registration forms are unchanged (OQ-1). |
 | 4a | Remove from `INTAKE_REQUIRED_FIELDS`, the create/update DTOs, the admin and registration forms, the import template (`TEMPLATE_VERSION` bump), the public **and** Admin serializers, the audit diff, the seeds, the dashboard (KPIs, series, filter, column), and the popup, card, list item and profile. **No migration.** The Prisma field stays, with a comment marking it retired (with the spec reference) so no one wires it back by accident. PRD, TRD (the data model marks the column *retired, retained*) and UX baselines updated. |
 
 ## 6. Non-Goals
@@ -91,7 +91,7 @@ PABRA wants the public profile to describe **how to reach an actor as a business
 ### ADDED Requirements
 
 - Optional `website` on every intake path (admin form, registration, import), validated as an absolute `http(s)` URL.
-- Public list and detail show `website` for a GRANTED actor, rendered in the six places where additional types show today (OQ-2).
+- Public list and detail show `website` for a GRANTED actor, rendered in the six places where additional types show today (OQ-2). *(Superseded in part 2026-12-11, scenario 2.3: the consent preview shows plain text.)*
 
 ### MODIFIED Requirements
 
@@ -137,7 +137,7 @@ For 4a (the other items have one obvious path):
 ## 13. Success Criteria
 
 - `pii-boundary.spec.ts` is green and proves that `website` is present on the list and detail reads for GRANTED actors and absent for non-GRANTED actors, and that `capacityTons` and `additionalTraderTypes` are absent from every public path. `technicalSupport` stays absent everywhere.
-- `capacityTons` survives only in `schema.prisma` (marked retired) and existing migrations: `grep -r capacityTons backend/src frontend/` finds nothing. The import template carries no capacity column, and an old `v6` template is rejected.
+- `capacityTons` survives only in `schema.prisma` (marked retired) and existing migrations: `grep -r capacityTons backend/src frontend/` finds nothing. *(Superseded 2026-12-11 by requirements.md NFR-3: the measure is production code only; test files may name the retired key.)* The import template carries no capacity column, and an old `v6` template is rejected.
 - No migration in this spec drops or alters a column.
 - Profile: other crops render below the main-crop chips. Additional types are gone from all six public renders, and the public role filter, type chart, KPI and `/metrics` count the main type only.
 - A `javascript:` website is rejected by the API with a field-level 400.

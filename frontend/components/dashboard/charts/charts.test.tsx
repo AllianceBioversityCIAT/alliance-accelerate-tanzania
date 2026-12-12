@@ -142,6 +142,11 @@ describe('ActorTypeChart', () => {
       render(<ActorTypeChart data={TYPE_DATA} />);
       expect(screen.getByText('Actors by type')).toBeInTheDocument();
     });
+
+    it('renders no multi-type footnote (main type only is counted)', () => {
+      const { container } = render(<ActorTypeChart data={TYPE_DATA} />);
+      expect(container.textContent).not.toMatch(/several types|add up to more/i);
+    });
   });
 
   describe('(b) data-table contains friendly role labels and values', () => {

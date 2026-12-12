@@ -249,7 +249,7 @@ User answer, verbatim: "sí, agrega la excepción y súmalo a T-9".
   - (R2-7) The `relative` class pin exists (added by the Implementer).
 - **Decisions made:**
   - The Implementer fixed a T-6 defect found by the captures: the `WebsiteLink` sr-only span widened the page (`/dashboard` scrollWidth 694 at 375). The fix adds `relative` to the anchor, plus a class-pin test. Both Reviewers judged it in scope (Visual clause, `frontend/CLAUDE.md`).
-  - The grid column counts were changed to avoid an empty chart or filter slot.
+  - The grid column counts were changed to avoid an empty chart slot and, at xl only, an empty filter slot. *(Corrected 2026-12-12, validation F8: R2-1 and the Summary record that the filter grid still leaves an empty cell at sm/lg.)*
   - `ActorsTable.tsx` was not changed because it held no capacity reference at HEAD.
   - The local DB `tanzania-real` received `website` values on two GRANTED actors (Raphael Group Limited, long; Kinemo Seed Company Ltd, short) for the captures. This is local only and is left in place.
   - Spec edits made during this task: FR-5/5.4 audit-history exception, and seed websites added to T-9 (see "User decisions during T-8").
@@ -264,7 +264,7 @@ User answer, verbatim: "sí, agrega la excepción y súmalo a T-9".
 - **Running totals:**
   - Tasks: 8 of 9.
   - LOC: 3,087 + 1,588 = **4,675** (tripwire 2,100; overrun approved by the user at the T-7 stop: "Seguir hasta el final").
-  - Review rounds: 11 of 14.
+  - Review rounds: 10 of 14. *(Corrected 2026-12-12, validation F4: first written as 11; T-8 ran one attempt with parallel lenses, which this log counts as one round.)*
 - **Continue gate:** auto-approved (pre-approved mode). HITL visual review and advisories were presented to the user at the same time.
 
 ### T-9 Update the baselines and guides — attempt 1 FAIL (2026-12-11)
@@ -329,16 +329,16 @@ User answer, verbatim: "sí, agrega la excepción y súmalo a T-9".
 - **Running totals:**
   - Tasks: 9 of 9.
   - LOC: 4,675 + 76 = **4,751** (tripwire 2,100; overrun approved by the user).
-  - Review rounds: 13 of 14.
+  - Review rounds: 12 of 14. *(Corrected 2026-12-12, validation F4: first written as 13.)*
 - **Continue gate:** auto-approved (pre-approved mode).
 
 ## Summary (2026-12-11)
 
 - **Result:** all 9 tasks PASS. Commits `fed199c` (T-1) … `595a8b4` (T-8), plus the T-9 commit.
 - **Branch diff:** `git diff 95bdfec --shortstat` excluding `docs/specs` gives 138 files, +2,916 −1,781.
-- **Budget:** planned 9 tasks, ~1,600 LOC, ~12 review rounds. Actual 9 tasks, 4,751 LOC (task-attributed), 13 review rounds. The LOC overrun was caused by test churn (capacity fixtures across ~56 test files and the per-field PII-boundary tests), not by added scope. The user approved it at the T-7 tripwire stop.
+- **Budget:** planned 9 tasks, ~1,600 LOC, ~12 review rounds. Actual 9 tasks, 4,751 LOC (task-attributed), 12 review rounds *(corrected 2026-12-12, validation F4: first written as 13)*. The LOC overrun was caused by test churn (capacity fixtures across ~56 test files and the per-field PII-boundary tests), not by added scope. The user approved it at the T-7 tripwire stop.
 - **Rework:** T-1 (missing discriminating test for 4.2), T-6 (unrelated tests deleted from `aggregate.test.ts`), T-9 (false "only disclosed field" claim in the guides). Each was fixed on attempt 2. No HALT, no Pivot.
-- **Spec amendments, all dated 2026-12-11 and user-approved:** Scenario 4.4; Scenario 2.3/FR-2 (consent preview plain text); NFR-3 (production-only grep); FR-5/5.4 (audit-history exception); T-9 scope (seed websites); falsifier-prediction corrections in T-2 and T-5.
+- **Spec amendments, dated 2026-12-11 and user-approved (validation amendments of 2026-12-12 are listed in the Validation Remediation section below):** Scenario 4.4; Scenario 2.3/FR-2 (consent preview plain text); NFR-3 (production-only grep); FR-5/5.4 (audit-history exception); T-9 scope (seed websites); falsifier-prediction corrections in T-2 and T-5.
 - **Open items for the user (outside this spec):**
   - `frontend/lib/content/legal/privacy.ts:147,260` still says capacity is collected. This is legal copy (OQ-7).
   - Visual advisories from T-8: the filter grid leaves an empty cell; the map-list website link sits detached from its row; the duplicate "Crops" group name.
@@ -351,3 +351,16 @@ User answer, verbatim: "sí, agrega la excepción y súmalo a T-9".
   - Read-only Reviewers cannot load their assigned skills.
   - A prior `next build` clobbered the running dev server's `.next`.
 - **Next:** `/akili-validate enhancement/pabra-display-changes` (dimension-scoped parallel validators per root CLAUDE.md § Validation dispatch), then `/akili-archive`.
+
+
+## Validation Remediation (2026-12-12)
+
+Source: `validation-report.md` (2 FAIL, 13 WARN). User decision, verbatim: "opción a, corrige todo y archiva" — option a extends the FR-5 exception to the admin audit-history screen; no code change in `ActorHistoryPanel`.
+
+- **B1 (FAIL):** Implementer (`sonnet`, effort low) removed the false multi-type footnote from `frontend/components/dashboard/charts/ActorTypeChart.tsx` and added a test to `charts.test.tsx`. Red run: `Expected pattern: not /several types|add up to more/i` / `Received string: "Actors by typeAn actor can have several types, ..."`.
+- **F1 (FAIL):** Implementer added the audit-history exception to `docs/prd.md:17,56` and `docs/trd/trd.md:85`; Leader amended requirements.md (Summary, FR-5, scenario 5.4) and the tasks.md 5.4 coverage row, and marked `proposal.md:6,53` superseded in part.
+- **F2–F9 (WARN):** dated Leader corrections in proposal.md (F2), design.md and tasks.md (F3), execution.md round counts (F4: 10 after T-8, 12 total), design.md P-12 (F5), requirements.md scenarios 1.2/1.3 (F6) and 2.3 (F7), execution.md T-8 grid line (F8); Implementer reworded `trd.md:464` QA-1 (F9).
+- **Evidence re-run (Leader, non-author):** frontend `npm test -- --silent` 2141/2141 on the final run; two earlier full runs each had timing failures in untouched tests (`RegistrationsPage › clears a region…`, `ContactForm › … announces success…`) while both dev servers were running; the RegistrationsPage test passed 3/3 in isolation. `npm run lint` 0 errors. **VERIFIED.**
+- **Reviewer round 1 (`opus`): FAIL** — `requirements.md:21` Summary and `proposal.md:6` still claimed capacity was gone from every screen without the exception. Advisories: nested parentheses in the F6/F7 notes; proposal.md:53 date; this log's amendment list. All applied by the Leader.
+- **Reviewer round 2 (`opus`): PASS** — the round-1 finding is closed; no spec text claims capacity is gone from every screen without the audit-history exception; every amendment is dated and changes no meaning beyond option a. Advisory: the B1 test pins two exact phrases only (3.3 behaviour is pinned elsewhere). The ContactForm timing test also passed 3/3 in isolation.
+- **Open, accepted as recorded:** T-8 captures live in a session scratchpad (not durable); 375 px not re-run in the browser; the three T-8 visual advisories await a separate proposal; legal copy `privacy.ts:147,260` (OQ-7).
