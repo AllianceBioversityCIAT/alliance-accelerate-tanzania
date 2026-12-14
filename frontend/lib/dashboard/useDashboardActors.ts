@@ -56,9 +56,9 @@ export const DASH_MAX_PAGES = 10;
 // ── Return shape ──────────────────────────────────────────────────────────────
 
 export interface UseDashboardActorsResult {
-  /** Accumulated actors across all fetched pages (possibly capacity-filtered). */
+  /** Accumulated actors across all fetched pages. */
   actors: PublicActor[];
-  /** Server-reported total matching the query (before any client-side filters). */
+  /** Server-reported total matching the query. */
   total: number;
   /**
    * True when the server total exceeds the actors we returned — either because
@@ -69,28 +69,6 @@ export interface UseDashboardActorsResult {
   loading: boolean;
   /** True when the very first page fetch returns null (NFR-6 null-on-failure). */
   error: boolean;
-}
-
-// ── Capacity fallback predicate (design.md §3) ────────────────────────────────
-
-/**
- * Returns true when the actor should be INCLUDED given the capacity bounds.
- * Actors with null / non-finite capacityTons are excluded whenever
- * capacityMin or capacityMax is specified (design.md §3 exclusion rule).
- */
-function passesCapacityFilter(
-  actor: PublicActor,
-  capacityMin?: number,
-  capacityMax?: number,
-): boolean {
-  if (capacityMin == null && capacityMax == null) return true;
-
-  const cap = actor.capacityTons;
-  if (cap == null || !isFinite(cap)) return false;
-
-  if (capacityMin != null && cap < capacityMin) return false;
-  if (capacityMax != null && cap > capacityMax) return false;
-  return true;
 }
 
 // ── Hook ─────────────────────────────────────────────────────────────────────
@@ -172,20 +150,11 @@ export function useDashboardActors(query?: ActorsQuery): UseDashboardActorsResul
         hitBound = true;
       }
 
-      // ── Capacity fallback (design.md §3) ──────────────────────────────────
-      // Apply client-side capacity filter even if the API already applied it,
-      // so the hook is correct regardless of server support for these params.
-      const { capacityMin, capacityMax } = query ?? {};
-      const filtered =
-        capacityMin != null || capacityMax != null
-          ? accumulated.filter((a) => passesCapacityFilter(a, capacityMin, capacityMax))
-          : accumulated;
-
       // truncated is true when server has more actors than we actually return.
-      const isTruncated = hitBound || filtered.length < serverTotal;
+      const isTruncated = hitBound || accumulated.length < serverTotal;
 
       if (!cancelled) {
-        setActors(filtered);
+        setActors(accumulated);
         setTotal(serverTotal);
         setTruncated(isTruncated);
         setLoading(false);

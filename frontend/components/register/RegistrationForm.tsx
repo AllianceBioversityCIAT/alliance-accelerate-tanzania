@@ -9,13 +9,13 @@
  * hand-written DTO builder — no react-hook-form, no zod, no shadcn (none are
  * in this project's `package.json`).
  *
- * Five fieldsets per design.md §5.1 — Identity · Location · Crops & capacity ·
+ * Five fieldsets per design.md §5.1 — Identity · Location · Crops ·
  * Contact · Data protection & consent — mapped onto the 13 fields of
  * `RegistrationPayloadDto` (backend/src/registrations/dto/registration-create.dto.ts)
  * plus the one top-level, OTP-verified `email` (see the T-19-seam note below):
  *   Identity          → traderName, traderType
  *   Location          → region, district, marketLocation, gpsLatitude, gpsLongitude
- *   Crops & capacity  → crops, otherCrops, capacityTons
+ *   Crops             → crops, otherCrops
  *   Contact           → contactPerson, position, sex, phone, email
  *   Data protection & consent → `ConsentPolicyDisclosure` (T-18)
  *
@@ -126,7 +126,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * `autoComplete="email"`, and this form's Contact fieldset was the outlier.
  * Only the fields with a real autofill category get an entry; the rest fall
  * through to `renderInput`'s `undefined` default (no token asserted either
- * way for e.g. `district`, `capacityTons`).
+ * way for e.g. `district`).
  */
 const AUTOCOMPLETE_HINTS: Partial<Record<keyof FormValues, string>> = {
   traderName: 'organization',
@@ -144,6 +144,7 @@ const FIELD_LABELS: Record<keyof FormValues, string> = {
   position: 'Position',
   district: 'District',
   marketLocation: 'Market location',
+  website: 'Website',
   sex: 'Sex',
   country: 'Country',
   region: 'Region',
@@ -151,7 +152,6 @@ const FIELD_LABELS: Record<keyof FormValues, string> = {
   gpsLongitude: 'GPS longitude',
   crops: 'Crops',
   otherCrops: 'Other crop(s)',
-  capacityTons: 'Capacity (tons)',
   phone: 'Phone',
   email: 'Email',
   consentAccepted: 'Data protection & consent',
@@ -173,6 +173,7 @@ export interface FormValues {
   position: string;
   district: string;
   marketLocation: string;
+  website: string;
   sex: string;
   country: string;
   region: string;
@@ -180,7 +181,6 @@ export interface FormValues {
   gpsLongitude: string;
   crops: string[];
   otherCrops: string;
-  capacityTons: string;
   phone: string;
   /**
    * The one verified, top-level address (S-6) — NOT part of
@@ -220,6 +220,7 @@ export interface RegistrationPayloadInput {
   position?: string;
   district?: string;
   marketLocation?: string;
+  website?: string;
   sex?: string;
   country: string;
   region: string;
@@ -227,7 +228,6 @@ export interface RegistrationPayloadInput {
   gpsLongitude?: number;
   crops: string[];
   otherCrops?: string;
-  capacityTons: number;
   phone: string;
 }
 
@@ -305,6 +305,7 @@ function toFormValues(restored?: FormValues): FormValues {
     position: '',
     district: '',
     marketLocation: '',
+    website: '',
     sex: '',
     country: '',
     region: '',
@@ -312,7 +313,6 @@ function toFormValues(restored?: FormValues): FormValues {
     gpsLongitude: '',
     crops: [],
     otherCrops: '',
-    capacityTons: '',
     phone: '',
     email: '',
     consentAccepted: false,
@@ -366,6 +366,7 @@ function buildPayload(values: FormValues): RegistrationPayloadInput {
     position: trimmedOrUndefined(values.position),
     district: trimmedOrUndefined(values.district),
     marketLocation: trimmedOrUndefined(values.marketLocation),
+    website: trimmedOrUndefined(values.website),
     sex: values.sex || undefined,
     country: values.country,
     region: values.region,
@@ -373,7 +374,6 @@ function buildPayload(values: FormValues): RegistrationPayloadInput {
     gpsLongitude: parseOptionalNumber(values.gpsLongitude),
     crops: values.crops,
     otherCrops: trimmedOrUndefined(values.otherCrops),
-    capacityTons: Number(values.capacityTons),
     phone: values.phone.trim(),
   };
 }
@@ -438,16 +438,6 @@ function validate(values: FormValues): Record<string, string> {
 
   if (values.otherCrops.trim().length > MAX_LENGTHS.otherCrops) {
     errors.otherCrops = `Must be ${MAX_LENGTHS.otherCrops} characters or fewer.`;
-  }
-
-  const capacityTrimmed = values.capacityTons.trim();
-  if (!capacityTrimmed) {
-    errors.capacityTons = 'Capacity is required.';
-  } else {
-    const cap = Number(capacityTrimmed);
-    if (Number.isNaN(cap) || cap < 0) {
-      errors.capacityTons = 'Capacity must be 0 or greater.';
-    }
   }
 
   if (!values.phone.trim()) {
@@ -639,7 +629,7 @@ export default function RegistrationForm({
   const renderInput = (
     field: keyof FormValues,
     label: string,
-    type: 'text' | 'number' | 'email' = 'text',
+    type: 'text' | 'number' | 'email' | 'url' = 'text',
     required = false,
     hint?: string,
     // FR-5: an extra id to append to aria-describedby, ALONGSIDE the field's
@@ -663,6 +653,7 @@ export default function RegistrationForm({
           // already sets `autoComplete="email"` (StatusLookupForm, the auth
           // forms), and this was the one place it was missing.
           autoComplete={AUTOCOMPLETE_HINTS[field]}
+          inputMode={type === 'url' ? 'url' : undefined}
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={
             [hint ? `${id}-hint` : '', extraDescribedBy ?? '', error ? `${id}-error` : '']
@@ -728,6 +719,7 @@ export default function RegistrationForm({
               Object.entries(ROLES).map(([value, meta]) => ({ value, label: meta.label })),
               true,
             )}
+            {renderInput('website', 'Website', 'url')}
             <div className="lg:col-span-2">
               <AdditionalTypesField
                 baseId={baseId}
@@ -807,10 +799,10 @@ export default function RegistrationForm({
         </fieldset>
       </div>
 
-      {/* Crops & capacity */}
+      {/* Crops */}
       <div className="rounded-md border border-border bg-surface p-4 sm:p-6 shadow-sm">
         <fieldset className="border-0 p-0 m-0">
-          <legend className="mb-4 text-base font-semibold text-fg">Crops & capacity</legend>
+          <legend className="mb-4 text-base font-semibold text-fg">Crops</legend>
           <div className="flex flex-col gap-1.5">
             <span id={`${baseId}-crops-label`} className="text-sm font-medium text-fg">
               Crops <span aria-hidden="true" className="ml-0.5 text-danger">*</span>
@@ -875,9 +867,8 @@ export default function RegistrationForm({
               </p>
             )}
           </div>
-          <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-4">
             {renderInput('otherCrops', 'Other crop(s)', 'text', false, 'Shown on your public profile once your registration is approved')}
-            {renderInput('capacityTons', 'Capacity (tons)', 'number', true)}
           </div>
         </fieldset>
       </div>

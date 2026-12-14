@@ -17,6 +17,7 @@ import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CONSENT_ACTOR_ID,
+  CONSENT_ACTOR_WEBSITE,
   CONSENT_NEVER_PUBLIC_VALUES,
   buildConsentPublicHarness,
   consentActorFixture,
@@ -149,8 +150,16 @@ describe('Public consent-link routes (HTTP e2e, in-memory Prisma)', () => {
         phone: '+255755000111',
         email: 'actor-record@consent-fixture.example',
         marketLocation: 'Morogoro Central Market',
-        gps: { lat: -6.8211, long: 37.6616 },
+        // `pabra-display-changes` FR-2 2.2 BUT: the actor is NOT yet GRANTED
+        // and the preview still shows the website — it shows what accepting
+        // would publish (TRD §8).
+        website: CONSENT_ACTOR_WEBSITE,
+        // `approximate-public-gps` FR-1: the 0.1° cell centre of the stored
+        // (-6.8211, 37.6616), never the stored point.
+        gps: { lat: -6.85, long: 37.65 },
       });
+      expect(res.text).not.toContain('-6.8211');
+      expect(res.text).not.toContain('37.6616');
       // Absent, by key and by value.
       const keys = collectKeys(res.body);
       for (const forbidden of NEVER_PUBLIC_FIELDS) expect(keys.has(forbidden)).toBe(false);

@@ -12,6 +12,7 @@
  * held to the identical canonical rules as live writes.
  */
 
+import { toStoredWebsite } from '../common/website';
 import {
   CANONICAL_REGIONS,
   TRADER_TYPES,
@@ -19,7 +20,6 @@ import {
   isValidLongitude,
   normalizeRegion,
   normalizeTraderType,
-  parseCapacityTons,
 } from '../common/normalize';
 import {
   PUBLIC_SEED_ACTORS,
@@ -82,7 +82,7 @@ describe('Seed dataset shape (FR-8 / DD-4, no DB)', () => {
     }
   });
 
-  it('every actor has valid GPS inside Tanzania and a valid capacity', () => {
+  it('every actor has valid GPS inside Tanzania', () => {
     for (const actor of SEED_ACTORS) {
       expect(isValidLatitude(actor.gpsLatitude)).toBe(true);
       expect(isValidLongitude(actor.gpsLongitude)).toBe(true);
@@ -93,10 +93,6 @@ describe('Seed dataset shape (FR-8 / DD-4, no DB)', () => {
         TANZANIA_BOUNDS.longMin,
       );
       expect(actor.gpsLongitude).toBeLessThanOrEqual(TANZANIA_BOUNDS.longMax);
-
-      const capacity = parseCapacityTons(actor.capacityTons);
-      expect(capacity).not.toBeNull();
-      expect(capacity).toBeGreaterThanOrEqual(0);
     }
   });
 
@@ -111,6 +107,22 @@ describe('Seed dataset shape (FR-8 / DD-4, no DB)', () => {
       expect(actor.phone).toBeNull();
       expect(actor.email).toBeNull();
       expect(actor.traderName).toMatch(ORG_MARKERS);
+    }
+  });
+
+  it('seeds websites on two GRANTED actors and none on at least one, each already canonical', () => {
+    // `enhancement/pabra-display-changes` design §2 (Seeds): the local stack must
+    // show both the website and the no-website render states.
+    const withSite = PUBLIC_SEED_ACTORS.filter((a) => a.website);
+    const without = PUBLIC_SEED_ACTORS.filter((a) => !a.website);
+    expect(withSite).toHaveLength(2);
+    expect(without.length).toBeGreaterThanOrEqual(1);
+    for (const actor of withSite) {
+      // The runner writes the value verbatim, so it must already be the stored form.
+      expect(toStoredWebsite(actor.website)).toEqual({
+        ok: true,
+        value: actor.website,
+      });
     }
   });
 

@@ -24,6 +24,7 @@ import { IsPhoneOfCountry } from '../../common/phone-of-country.validator';
 import { ADMIN_ASSERTABLE_CONSENT_METHODS } from '../../common/consent-methods';
 import { COUNTRY_CODES, UNKNOWN_COUNTRY } from '../../common/geo/countries';
 import { IsRegionOfCountry } from '../../common/region-of-country.validator';
+import { Website } from '../../common/website';
 
 /**
  * T-3 — Validated write DTO for creating an Actor (NFR-4).
@@ -112,10 +113,15 @@ export class ActorCreateDto {
   @IsString()
   marketLocation?: string;
 
-  /** Capacity in tonnes — numeric, non-negative; `0` is valid. Required (FR-1, intake-contract.ts). */
-  @IsNumber()
-  @Min(0)
-  capacityTons!: number;
+  /**
+   * The actor's website (pabra-display-changes FR-1). Optional on every intake
+   * path. `@Website()` normalizes it to the stored form (`https://…/`, an empty
+   * value becomes `null`) and rejects any non-http(s) scheme before anything is
+   * prefixed (`common/website.ts`). Organisational data, not personal contact
+   * data: it is not in the contact block.
+   */
+  @Website()
+  website?: string | null;
 
   /** Actor-declared free text, published (FR-4). Matches the `VARCHAR(300)` column. */
   @IsOptional()

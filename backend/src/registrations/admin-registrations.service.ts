@@ -360,6 +360,8 @@ interface RegistrationApprovalPayload {
   position?: string | null;
   district?: string | null;
   marketLocation?: string | null;
+  /** pabra-display-changes FR-1 — absent on payloads queued before the field existed. */
+  website?: string | null;
   sex?: string | null;
   country?: string | null;
   region: string;
@@ -367,7 +369,6 @@ interface RegistrationApprovalPayload {
   gpsLongitude?: number | null;
   crops: string[];
   otherCrops?: string | null;
-  capacityTons: number;
   phone: string;
 }
 
@@ -979,12 +980,14 @@ export class AdminRegistrationsService {
           position: payload.position ?? null,
           district: payload.district ?? null,
           marketLocation: payload.marketLocation ?? null,
+          // pabra-display-changes FR-1 (Scenario 1.6) — the website the applicant
+          // typed, already in its stored form from submission; `null` when none.
+          website: payload.website ?? null,
           sex: payload.sex ?? null,
           country: payloadCountry(payload),
           region: payload.region,
           gpsLatitude: payload.gpsLatitude ?? null,
           gpsLongitude: payload.gpsLongitude ?? null,
-          capacityTons: payload.capacityTons,
           phone: formatPhoneFor(payloadCountry(payload), payload.phone),
           // public-profile-disclosure FR-4 — published deliberately.
           otherCrops: payload.otherCrops ?? null,

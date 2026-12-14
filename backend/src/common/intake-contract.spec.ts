@@ -7,12 +7,12 @@ import {
   RegistrationPayloadDto,
 } from '../registrations/dto/registration-create.dto';
 import {
-  INTAKE_CAPACITY_MIN,
   INTAKE_MAX_LENGTHS,
   INTAKE_REQUIRED_FIELDS,
   missingIntakeFields,
 } from './intake-contract';
 import { TEMPLATE_COLUMNS } from './template-columns';
+import { RETIRED_CAPACITY_KEY } from '../test/support/retired-capacity';
 
 /**
  * T-1 — NFR-1: "one definition, not three copies." These read class-validator's
@@ -65,10 +65,6 @@ function maxLengthOf(target: ClassConstructor, property: string): number | undef
     ?.constraints?.[0];
 }
 
-function minOf(target: ClassConstructor, property: string): number | undefined {
-  return metadataFor(target, property).find((m) => m.name === 'min')?.constraints?.[0];
-}
-
 /** Every property name `class-validator` has metadata for on this class, inherited included. */
 function decoratedProperties(target: ClassConstructor): Set<string> {
   const names = getMetadataStorage()
@@ -87,6 +83,12 @@ function requiredPropertiesOf(target: ClassConstructor): Set<string> {
 }
 
 describe('Intake contract — NFR-1 metadata pin', () => {
+  // FR-5 5.1 (R7): the declared required set is exactly this, with no retired capacity field.
+  it('R7 intake set has no retired capacity field', () => {
+    expect([...INTAKE_REQUIRED_FIELDS]).toEqual(['contactPerson', 'crops', 'phone', 'email']);
+    expect(INTAKE_REQUIRED_FIELDS as readonly string[]).not.toContain(RETIRED_CAPACITY_KEY);
+  });
+
   describe('required fields — AdminActorCreateDto', () => {
     it.each(INTAKE_REQUIRED_FIELDS)('requires %s (no @IsOptional)', (field) => {
       expect(isRequired(AdminActorCreateDto, field)).toBe(true);
@@ -126,8 +128,10 @@ describe('Intake contract — NFR-1 metadata pin', () => {
       },
     );
 
-    it(`bounds capacityTons at a minimum of ${INTAKE_CAPACITY_MIN}`, () => {
-      expect(minOf(AdminActorCreateDto, 'capacityTons')).toBe(INTAKE_CAPACITY_MIN);
+    // FR-5 5.1 / P-1: capacity is retired; no DTO carries any rule for it, so the
+    // global pipe's `whitelist: true` strips a stale capacity silently.
+    it('carries no retired-capacity validation metadata', () => {
+      expect(metadataFor(AdminActorCreateDto, RETIRED_CAPACITY_KEY)).toEqual([]);
     });
   });
 
@@ -146,8 +150,8 @@ describe('Intake contract — NFR-1 metadata pin', () => {
       expect(maxLengthOf(RegistrationCreateDto, 'email')).toBe(INTAKE_MAX_LENGTHS.email);
     });
 
-    it(`bounds capacityTons at a minimum of ${INTAKE_CAPACITY_MIN}`, () => {
-      expect(minOf(RegistrationPayloadDto, 'capacityTons')).toBe(INTAKE_CAPACITY_MIN);
+    it('carries no retired-capacity validation metadata', () => {
+      expect(metadataFor(RegistrationPayloadDto, RETIRED_CAPACITY_KEY)).toEqual([]);
     });
   });
 
@@ -234,7 +238,6 @@ describe('FR-1 — admin create reports the same field-level messages as self-re
     region: 'Mbeya',
     traderType: 'seed_company',
     contactPerson: 'Neema Shirima',
-    capacityTons: 10,
     phone: '+255700000000',
     email: 'contact@example.com',
     crops: ['sorghum'],
@@ -247,7 +250,6 @@ describe('FR-1 — admin create reports the same field-level messages as self-re
     country: 'TZ',
     region: 'Mbeya',
     crops: ['sorghum'],
-    capacityTons: 10,
     phone: '+255700000000',
   };
 
@@ -260,7 +262,7 @@ describe('FR-1 — admin create reports the same field-level messages as self-re
     payload: validPayloadInput,
   };
 
-  it.each(['contactPerson', 'crops', 'capacityTons', 'phone'] as const)(
+  it.each(['contactPerson', 'crops', 'phone'] as const)(
     'missing %s: AdminActorCreateDto and RegistrationPayloadDto produce the same message(s)',
     async (field) => {
       const adminInput = { ...validAdminInput } as Record<string, unknown>;
@@ -301,7 +303,6 @@ describe('FR-1 — admin create reports the same field-level messages as self-re
 describe('missingIntakeFields (merged-state check, design.md §4.4)', () => {
   const complete = {
     contactPerson: 'Grace Mushi',
-    capacityTons: 10,
     phone: '+255700000000',
     email: 'grace@example.com',
     cropsCount: 1,
@@ -356,11 +357,5 @@ describe('missingIntakeFields (merged-state check, design.md §4.4)', () => {
 
   it('still treats an empty-string patch value as blank', () => {
     expect(missingIntakeFields(complete, { contactPerson: '' })).toContain('contactPerson');
-  });
-
-  it('accepts capacityTons of exactly 0 from either source', () => {
-    expect(missingIntakeFields(complete, { capacityTons: 0 })).toEqual([]);
-    const zeroStored = { ...complete, capacityTons: 0 };
-    expect(missingIntakeFields(zeroStored, {})).toEqual([]);
   });
 });

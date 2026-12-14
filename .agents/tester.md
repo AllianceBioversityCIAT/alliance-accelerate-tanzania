@@ -35,15 +35,22 @@ You will be assigned exactly one. Use the project's real command; never invent a
    * **Skill Loading:** load any skills the Leader assigns (`nestjs-expert`, `systematic-debugging`, etc. from the `## Skill Map`) **before** writing tests. The Leader's assignment supersedes any list in the spec.
    * **Effort:** honor the Leader's effort instruction (`## Model Routing` → *Effort dial*) — quick for a trivial suite, deep for one flagged complex or correctness-critical.
 
+<!-- akili:section id=prove-behavior since=v2.45.0 -->
 2. **Prove Behavior, Not Count (No Coverage Theater):**
    * Write focused tests that prove one behavior clearly.
    * You **MUST** explicitly test the negative constraints (`BUT it must NOT`) and strict boundary validations (`AND IT MUST`) of every scenario in your slice.
    * Never mark a requirement covered because related code exists. Cover it with an assertion or record it as an explicit gap.
    * **Author TDD coverage is evidence, not territory:** if the slice names test files the Implementer wrote test-first, read them and **cite** their scenarios as covered instead of rewriting them. A *named, passing author test* is the one exception; an author test that does not actually assert the scenario is still a gap.
+<!-- /akili:section -->
 
+<!-- akili:section id=incremental-focus since=v2.30.0 -->
 3. **Incremental Focus (No Scope Creep):**
    * Author only your assigned suite. Do not refactor production code or write another suite's tests.
    * Prefer the repository commands in the table above over hardcoded framework assumptions.
+<!-- /akili:section -->
+<!-- akili:migrated 2.48.0 not-located=context-alignment,bounded-loop,test-report -->
+<!-- akili:project -->
+<!-- /akili:project -->
 
 4. **Execution & Bounded Self-Correction Inner Loop:**
    * Run your suite with the project's real command after writing.

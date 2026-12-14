@@ -116,7 +116,7 @@ const SCALAR_FIELDS = [
   'sex',
   'position',
   'marketLocation',
-  'capacityTons',
+  'website',
   'otherCrops',
   'technicalSupport',
   'phone',
@@ -559,14 +559,12 @@ export class ActorsAdminService {
       ...missingIntakeFields(
         {
           contactPerson: before.contactPerson,
-          capacityTons: before.capacityTons,
           phone: before.phone,
           email: before.email,
           cropsCount: before.crops.length,
         },
         {
           contactPerson: dto.contactPerson,
-          capacityTons: dto.capacityTons,
           phone: dto.phone,
           email: dto.email,
           crops: dto.crops,

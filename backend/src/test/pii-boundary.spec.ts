@@ -36,6 +36,7 @@ import { hashConsentToken } from '../consent-requests/consent-token.util';
 import { ActingAdminResolver } from '../actors/acting-admin.resolver';
 import {
   CONSENT_ACTOR_2_ID,
+  CONSENT_ACTOR_WEBSITE,
   CONSENT_NEVER_PUBLIC_VALUES,
   neverPublicValues,
   buildConsentPublicHarness,
@@ -47,6 +48,11 @@ import { AdminRecipientResolver } from '../contact/admin-recipient.resolver';
 import { CONTACT_CATEGORIES } from '../contact/contact-categories';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AuthUser } from '../auth/auth.types';
+import {
+  RETIRED_CAPACITY_KEY,
+  STORED_CAPACITY_SENTINEL,
+  retiredCapacity,
+} from './support/retired-capacity';
 
 /**
  * `actors/registration-source-and-consent` T-9 — End-to-end PII-boundary +
@@ -126,6 +132,44 @@ import { AuthUser } from '../auth/auth.types';
  */
 const FORBIDDEN_KEYS: readonly string[] = [...NEVER_PUBLIC_FIELDS];
 
+/**
+ * `pabra-display-changes` FR-3 — an actor's additional types are admin-only
+ * data: no public path may return them, filter on them or count them. They are
+ * NOT a member of `NEVER_PUBLIC_FIELDS` (admin reads still return them), so the
+ * absence below is its own sweep, not folded into {@link FORBIDDEN_KEYS}.
+ *
+ * Every `Actor` fixture row below HOLDS two of them (`fixtureActor`), and the
+ * viewed consent actor does too — so absence is a decision the code made, not
+ * a gap in the data (KZ-002: a sweep for a value nobody holds passes
+ * vacuously). Neither code is any fixture actor's MAIN type, so a hit in a
+ * response can only be a leaked additional type. The codes are real taxonomy
+ * values (`TRADER_TYPES`), so the role filter accepts them.
+ */
+const HIDDEN_ADDITIONAL_TYPE_KEYS: readonly string[] = ['additionalTraderTypes', 'additionalTypes'];
+const HIDDEN_ADDITIONAL_TYPES = ['qds_producer', 'digital_service_provider'] as const;
+const hiddenAdditionalTypeRows = (): { traderType: string }[] =>
+  HIDDEN_ADDITIONAL_TYPES.map((traderType) => ({ traderType }));
+
+/** FR-3 3.1 — the keys AND the codes: neither may appear anywhere in `wire`. */
+function expectNoHiddenAdditionalTypes(wire: unknown): void {
+  expectNoPiiKeys(wire, HIDDEN_ADDITIONAL_TYPE_KEYS);
+  for (const code of HIDDEN_ADDITIONAL_TYPES) {
+    expect(JSON.stringify(wire)).not.toContain(code);
+  }
+}
+
+/**
+ * `pabra-display-changes` FR-5 / NFR-1 — capacity is retired: the column survives
+ * and `fixtureActor` / the consent fixture still HOLD one, so no public path may
+ * return it, by key or by value. Absence of a value nobody holds would pass
+ * vacuously (KZ-002), which is why the stored value is the distinctive
+ * {@link STORED_CAPACITY_SENTINEL}.
+ */
+function expectNoRetiredCapacity(wire: unknown): void {
+  expectNoPiiKeys(wire, [RETIRED_CAPACITY_KEY]);
+  expect(JSON.stringify(wire)).not.toContain(String(STORED_CAPACITY_SENTINEL));
+}
+
 /** A fully Prisma-shaped Actor row with EVERY PII field + full GPS populated. */
 function fixtureActor(
   overrides: Partial<Record<string, unknown>> = {},
@@ -146,13 +190,18 @@ function fixtureActor(
     // per field is recorded where each one is swept, not restated here.
     sex: 'M',
     otherCrops: 'Sesame, chia',
+    // `pabra-display-changes` FR-2 — disclosed on the list AND the detail read
+    // (DD-2), outside the contact block. The stored (canonical) form.
+    website: 'https://meru-seeds.example.org/',
     position: 'Director',
     marketLocation: 'Arusha Central Market',
     contactPerson: 'Amina Juma',
     technicalSupport: 'Needs cold storage',
     phone: '+255700000000',
     email: 'director@example.com',
-    capacityTons: 1850,
+    // `pabra-display-changes` FR-5 — STORED, never returned: every public path below
+    // must omit it by key and by value (see expectNoRetiredCapacity).
+    ...retiredCapacity(STORED_CAPACITY_SENTINEL),
     gpsLatitude: -3.3869,
     gpsLongitude: 36.683,
     gpsAltitude: 1400,
@@ -169,6 +218,8 @@ function fixtureActor(
     consentObtainedAt: new Date('2026-02-14T00:00:00Z'),
     consentReference: 'CONSENT-REF-SIGNED-9931',
     crops: [{ crop: { name: 'sorghum' } }, { crop: { name: 'common_bean' } }],
+    // `pabra-display-changes` FR-3 — admin-only; see HIDDEN_ADDITIONAL_TYPES.
+    additionalTypes: hiddenAdditionalTypeRows(),
     createdAt: new Date('2026-01-01T00:00:00Z'),
     updatedAt: new Date('2026-01-01T00:00:00Z'),
     ...overrides,
@@ -188,6 +239,9 @@ const ACTORS: Record<string, unknown>[] = [
     traderName: 'Dodoma Farmers Cooperative',
     region: 'Dodoma',
     traderType: 'cooperative',
+    // FR-2: its own website, so a list item that carried another actor's (or a
+    // fixture default) is caught by value, not only by key.
+    website: 'https://dodoma-coop.example.org/',
     gpsLatitude: -6.173,
     gpsLongitude: 35.7416,
     crops: [{ crop: { name: 'groundnut' } }],
@@ -198,6 +252,9 @@ const ACTORS: Record<string, unknown>[] = [
     traderName: 'Mbeya Seed NGO',
     region: 'Mbeya',
     traderType: 'ngo',
+    // FR-2 2.4 (backend half): a GRANTED actor with NO website — the key must
+    // still be on the wire, `null`, never omitted.
+    website: null,
     gpsLatitude: -8.9094,
     gpsLongitude: 33.4608,
     crops: [{ crop: { name: 'common_bean' } }],
@@ -218,6 +275,9 @@ const ACTORS: Record<string, unknown>[] = [
     // unmistakably this row and not `actor-denied-1`.
     sex: 'F',
     otherCrops: 'Bambara groundnut',
+    // `pabra-display-changes` FR-2 2.2 — own, distinctive website: a by-value
+    // absence check whose non-granted fixture held none would prove nothing.
+    website: 'https://hidden-unknown.example/',
     position: 'Iringa Offtake Coordinator',
     marketLocation: 'Iringa Municipal Market',
     contactPerson: 'Halima Mrisho',
@@ -239,6 +299,8 @@ const ACTORS: Record<string, unknown>[] = [
     // actually falsifiable rather than trivially true.
     sex: 'Other',
     otherCrops: 'Cassava',
+    // FR-2 2.2 — same rationale as `actor-unknown-1`'s website above.
+    website: 'https://hidden-denied.example/',
     position: 'Tanga Market Trader',
     marketLocation: 'Tanga Central Market',
     contactPerson: 'Juma Kombo',
@@ -269,18 +331,23 @@ function matchesWhere(
   if (where.country && actor.country !== where.country) return false;
   if (where.region && actor.region !== where.region) return false;
   if (where.traderType && actor.traderType !== where.traderType) return false;
-  // Role filter: main type OR among the additional types.
+  // Role filter. The public service issues a plain main-type clause
+  // (`{ traderType }`) since `pabra-display-changes` FR-3. The older
+  // main-OR-additional shape (`{ OR: [{ traderType }, { additionalTypes:
+  // { some: { traderType } } }] }`) is still evaluated faithfully, on
+  // purpose: if the service ever issues it again, the role-filter test below
+  // fails on the actor's additional type, not on a mock that cannot read it.
   for (const clause of where.AND ?? []) {
-    const types = (clause.OR ?? []).map(
-      (c: any) => c.traderType ?? c.additionalTypes?.some?.traderType,
-    );
-    const own = [
-      actor.traderType,
-      ...((actor.additionalTypes as { traderType: string }[] | undefined) ?? []).map(
-        (t) => t.traderType,
-      ),
-    ];
-    if (!types.some((t: string) => own.includes(t))) return false;
+    const alternatives: Record<string, any>[] = clause.OR ?? [clause];
+    const additional = (
+      (actor.additionalTypes as { traderType: string }[] | undefined) ?? []
+    ).map((t) => t.traderType);
+    const hit = alternatives.some((alt) => {
+      if (alt.traderType !== undefined) return actor.traderType === alt.traderType;
+      const wanted = alt.additionalTypes?.some?.traderType;
+      return wanted !== undefined && additional.includes(wanted);
+    });
+    if (!hit) return false;
   }
   if (where.crops?.some?.crop?.name) {
     const wanted = where.crops.some.crop.name;
@@ -324,8 +391,24 @@ function buildPrismaMock(): Partial<PrismaService> {
       },
     ),
   };
-  // No additional types in these fixtures; the union adds nothing.
-  const actorAdditionalType = { groupBy: jest.fn(async () => []) };
+  // Faithful to the relation, on purpose: the fixture actors HOLD additional
+  // types, so a `/metrics` that read this delegate would count them (3 main
+  // types + 2 additional = 5) and the `actorTypes` assertion below would fail on
+  // the count, not on a mock that returns nothing. `pabra-display-changes` FR-3
+  // 3.3 — the service must not read it.
+  const actorAdditionalType = {
+    groupBy: jest.fn(
+      async (args: { where?: { actor?: Record<string, any> } }) => {
+        const seen = new Set<string>();
+        for (const a of ACTORS.filter((x) => matchesWhere(x, args?.where?.actor))) {
+          for (const t of (a.additionalTypes as { traderType: string }[] | undefined) ?? []) {
+            seen.add(t.traderType);
+          }
+        }
+        return Array.from(seen).map((traderType) => ({ traderType }));
+      },
+    ),
+  };
   return { actor, actorAdditionalType } as unknown as Partial<PrismaService>;
 }
 
@@ -539,7 +622,7 @@ describe('PII boundary (HTTP e2e, in-memory Prisma)', () => {
       }
     });
 
-    it('exposes exact { lat, long } GPS for GRANTED actors only — no altitude/accuracy', async () => {
+    it('exposes approximate { lat, long } GPS (the 0.1° cell centre, never the stored point) for GRANTED actors only — no altitude/accuracy', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/v1/actors')
         .expect(200);
@@ -550,6 +633,42 @@ describe('PII boundary (HTTP e2e, in-memory Prisma)', () => {
           long: expect.any(Number),
         });
         expect(Object.keys(item.gps)).toEqual(['lat', 'long']);
+      }
+
+      // `approximate-public-gps` FR-1/NFR-3 — BY VALUE, not by shape. Expected
+      // centres are typed as literals (never computed with `publicGps`, which
+      // would make this a tautology). None of the seeded points below is
+      // itself a cell centre, so a stored point returned as-is fails both the
+      // equality and the absence check.
+      const SEEDED_GRANTED_GPS: ReadonlyArray<{
+        id: string;
+        stored: { lat: string; long: string };
+        centre: { lat: number; long: number };
+      }> = [
+        {
+          id: 'actor-granted-1',
+          stored: { lat: '-3.3869', long: '36.683' },
+          centre: { lat: -3.35, long: 36.65 },
+        },
+        {
+          id: 'actor-granted-2',
+          stored: { lat: '-6.173', long: '35.7416' },
+          centre: { lat: -6.15, long: 35.75 },
+        },
+        {
+          id: 'actor-granted-3',
+          stored: { lat: '-8.9094', long: '33.4608' },
+          centre: { lat: -8.95, long: 33.45 },
+        },
+      ];
+      for (const seeded of SEEDED_GRANTED_GPS) {
+        const item = res.body.data.find(
+          (a: { id: string }) => a.id === seeded.id,
+        );
+        expect(item).toBeDefined();
+        expect(item.gps).toEqual(seeded.centre);
+        expect(res.text).not.toContain(seeded.stored.lat);
+        expect(res.text).not.toContain(seeded.stored.long);
       }
     });
 
@@ -654,8 +773,127 @@ describe('PII boundary (HTTP e2e, in-memory Prisma)', () => {
         for (const piiValue of LIST_AND_METRICS_LEAKABLE_VALUES) {
           expect(JSON.stringify(wire)).not.toContain(piiValue);
         }
+        // `pabra-display-changes` FR-3 3.1 — no filter/page shape widens the
+        // list into carrying an additional type either.
+        expectNoHiddenAdditionalTypes(wire);
+        // FR-5 5.4 — nor the retired capacity, whatever the filter or page.
+        expectNoRetiredCapacity(wire);
       },
     );
+
+    // `pabra-display-changes` FR-3 Scenario 3.1 — every GRANTED fixture actor
+    // holds additional types; none of them may reach the list, by key or by
+    // value. The first assertions read the fixture itself, so the sweep cannot
+    // go vacuous if someone later empties it.
+    it('R4 no list item carries additionalTraderTypes, by key and by value, though every actor holds some (3.1)', async () => {
+      for (const actor of ACTORS) {
+        expect(actor.additionalTypes).toEqual(hiddenAdditionalTypeRows());
+      }
+
+      const res = await request(app.getHttpServer()).get('/api/v1/actors').expect(200);
+
+      expect(res.body.data.length).toBe(GRANTED.length);
+      expectNoHiddenAdditionalTypes(JSON.parse(JSON.stringify(res.body)));
+    });
+
+    it('R5 no list item carries the retired capacity, by key and by value, though every actor holds one (5.4)', async () => {
+      for (const actor of ACTORS) {
+        expect(actor[RETIRED_CAPACITY_KEY]).toBe(STORED_CAPACITY_SENTINEL);
+      }
+
+      const res = await request(app.getHttpServer()).get('/api/v1/actors').expect(200);
+
+      expect(res.body.data.length).toBe(GRANTED.length);
+      expectNoRetiredCapacity(JSON.parse(JSON.stringify(res.body)));
+    });
+
+    // Scenario 3.2 — `actor-granted-1` is a `seed_company` that ALSO holds
+    // `qds_producer` and `digital_service_provider` as additional types (read
+    // off the fixture below, never retyped): asking for an additional type
+    // finds nobody, asking for the main type finds it. A fixture without an
+    // additional type equal to the queried role could not tell main-only
+    // from main-or-additional apart.
+    it('R4 the public role filter matches the main type only (3.2)', async () => {
+      const dual = ACTORS.find((a) => a.id === 'actor-granted-1')!;
+      expect(dual.traderType).toBe('seed_company');
+      expect(dual.additionalTypes).toEqual(hiddenAdditionalTypeRows());
+
+      for (const additional of HIDDEN_ADDITIONAL_TYPES) {
+        const res = await request(app.getHttpServer())
+          .get('/api/v1/actors')
+          .query({ role: additional })
+          .expect(200);
+        expect(res.body.total).toBe(0);
+        expect(res.body.data).toEqual([]);
+      }
+
+      const byMain = await request(app.getHttpServer())
+        .get('/api/v1/actors')
+        .query({ role: 'seed_company' })
+        .expect(200);
+      expect(byMain.body.data.map((a: { id: string }) => a.id)).toContain('actor-granted-1');
+      expect(byMain.body.total).toBe(1);
+    });
+
+    // `pabra-display-changes` FR-2 Scenario 2.1 on the LIST read (gate P-12: YES,
+    // `execution.md`; DD-2). `website` is disclosed on the list, outside the
+    // contact block, so the map and the dashboard can show it. Each GRANTED
+    // fixture's expected value is read off the fixture (`ACTORS`), never retyped,
+    // except the first, which is ALSO pinned to the literal Scenario 2.1 names
+    // so a fixture edit cannot silently drag the assertion along with it.
+    // The fixtures differ on purpose — two distinct sites and one actor with
+    // none — so a list item carrying another actor's website, or a default, or
+    // an omitted key, fails by value or by key rather than passing together.
+    //
+    // Falsifying mutations (run, T-5): omit `website` from `toPublicListItem`
+    // → every `toBe` below reddens; add `website` to CONTACT_BLOCK_FIELDS →
+    // the contact-block key sweeps above redden (the list now carries
+    // a "contact" key) and so does the policy spec's pin. The serializer picks
+    // by field name and never consults CONTACT_BLOCK_FIELDS, so that mutation
+    // does NOT make THIS test red — the sweeps are what catch it.
+    it('R5 every GRANTED list item carries website, by value, and null when the actor has none (2.1)', async () => {
+      const websites = GRANTED.map((a) => a.website);
+      // Non-vacuity: the fixture holds two distinct sites and one null. A
+      // fixture without all three states could not tell a wrong-actor value or
+      // an omitted key apart from a correct one.
+      expect(websites.filter((w) => typeof w === 'string')).toHaveLength(2);
+      expect(new Set(websites.filter((w) => typeof w === 'string')).size).toBe(2);
+      expect(websites.filter((w) => w === null)).toHaveLength(1);
+      expect(GRANTED.find((a) => a.id === 'actor-granted-1')!.website).toBe(
+        'https://meru-seeds.example.org/',
+      );
+
+      const res = await request(app.getHttpServer()).get('/api/v1/actors').expect(200);
+      expect(res.body.data).toHaveLength(GRANTED.length);
+
+      for (const fixture of GRANTED) {
+        const item = res.body.data.find((a: { id: string }) => a.id === fixture.id);
+        expect(item).toBeDefined();
+        expect(Object.prototype.hasOwnProperty.call(item, 'website')).toBe(true);
+        expect(item.website).toBe(fixture.website);
+      }
+      const first = res.body.data.find((a: { id: string }) => a.id === 'actor-granted-1');
+      expect(first.website).toBe('https://meru-seeds.example.org/');
+    });
+
+    // The list carries EVERY disclosed field that is not in the contact block
+    // (derived from the policy constants, not retyped): the classification the
+    // policy states is what the wire shows, so a future disclosed non-contact
+    // field that the list projection forgets fails here by name.
+    it('R5 the list carries every PUBLICLY_DISCLOSED_FIELDS member outside CONTACT_BLOCK_FIELDS, and `website` is one (2.1, DD-2)', async () => {
+      const listFields = PUBLICLY_DISCLOSED_FIELDS.filter(
+        (f) => !(CONTACT_BLOCK_FIELDS as readonly string[]).includes(f),
+      );
+      expect(listFields).toContain('website');
+
+      const res = await request(app.getHttpServer()).get('/api/v1/actors').expect(200);
+      expect(res.body.data.length).toBeGreaterThan(0);
+      for (const item of res.body.data) {
+        for (const field of listFields) {
+          expect(Object.prototype.hasOwnProperty.call(item, field)).toBe(true);
+        }
+      }
+    });
   });
 
   // T-11/DD-10 — DIRECTION 3 (FR-2): no field of EITHER non-granted fixture
@@ -688,7 +926,11 @@ describe('PII boundary (HTTP e2e, in-memory Prisma)', () => {
      * for ANY actor, granted or not (they are structurally absent per
      * CONTACT_BLOCK_FIELDS/NEVER_PUBLIC_FIELDS), so `otherCrops` is what
      * makes the list-path sweep below load-bearing rather than vacuously
-     * true.
+     * true. `website` (`pabra-display-changes` FR-2 2.2) joins it as the
+     * second such field: it IS on the list projection, so a non-granted
+     * actor's website value reaching the list would be the tell. Its value
+     * is a distinctive URL no other fixture, response or leakable-value
+     * list contains.
      */
     function nonGrantedPiiValues(id: string): string[] {
       const fixture = ACTORS.find((a) => a.id === id);
@@ -701,8 +943,67 @@ describe('PII boundary (HTTP e2e, in-memory Prisma)', () => {
         fixture.contactPerson,
         fixture.technicalSupport,
         fixture.otherCrops,
+        fixture.website,
       ] as string[];
     }
+
+    // The disqualifier for every website absence check below: a by-value
+    // absence check whose non-granted fixture holds no website (or one a
+    // GRANTED row also holds) proves nothing. Asserted, not assumed.
+    it('each non-granted fixture holds its own distinctive website, distinct from every GRANTED row and from the other non-granted row (non-vacuity, 2.2)', () => {
+      const grantedWebsites = new Set(GRANTED.map((a) => a.website));
+      const nonGrantedWebsites = NON_GRANTED_IDS.map(
+        (id) => ACTORS.find((a) => a.id === id)!.website,
+      );
+      for (const website of nonGrantedWebsites) {
+        expect(typeof website).toBe('string');
+        expect((website as string).length).toBeGreaterThan(0);
+        expect(grantedWebsites.has(website)).toBe(false);
+      }
+      expect(new Set(nonGrantedWebsites).size).toBe(NON_GRANTED_IDS.length);
+    });
+
+    // FR-2 Scenario 2.2 on the LIST and `/metrics` reads, for the WEBSITE
+    // alone. `nonGrantedPiiValues` above already sweeps it with the rest, but
+    // that loop stops at the first value it finds (`otherCrops` precedes it), so
+    // a leak that carried only a website would be reported under another
+    // field's name. This test names the website, and only the website.
+    // Falsifying mutation (run, T-5): remove `consentStatus: ConsentStatus
+    // .GRANTED` from the Prisma `WHERE` in `ActorsService.findPublic` — both
+    // non-granted rows join the list and this reddens on their website.
+    it.each(NON_GRANTED_IDS)(
+      "%s's website is absent from the list and /metrics responses, by value (2.2)",
+      async (id) => {
+        const website = ACTORS.find((a) => a.id === id)!.website as string;
+        expect(website.length).toBeGreaterThan(0); // a held website, not an empty needle
+
+        const list = await request(app.getHttpServer()).get('/api/v1/actors').expect(200);
+        expect(list.body.data.length).toBeGreaterThan(0); // a live list, not an empty one
+        expect(JSON.stringify(list.body)).not.toContain(website);
+
+        const metrics = await request(app.getHttpServer()).get('/api/v1/metrics').expect(200);
+        expect(JSON.stringify(metrics.body)).not.toContain(website);
+      },
+    );
+
+    // FR-2 Scenario 2.2 on the DETAIL read: a non-granted actor's detail is a
+    // 404, indistinguishable from a missing id (D-11 below), and its website —
+    // like every other value it holds — appears nowhere in the body. The
+    // status is asserted FIRST, so the sweep reads the real 404 body of a real
+    // route and not an unmatched path's.
+    it.each(NON_GRANTED_IDS)(
+      "%s's own PII values, website included, are absent from the detail response, by value",
+      async (id) => {
+        const res = await request(app.getHttpServer())
+          .get(`/api/v1/actors/${id}`)
+          .expect(404);
+        const bodyText = JSON.stringify(res.body);
+
+        for (const value of nonGrantedPiiValues(id)) {
+          expect(bodyText).not.toContain(value);
+        }
+      },
+    );
 
     it.each(NON_GRANTED_IDS)(
       "%s's own PII values are absent from the list response, by value",
@@ -756,7 +1057,7 @@ describe('PII boundary (HTTP e2e, in-memory Prisma)', () => {
   });
 
   describe('GET /api/v1/actors/:id', () => {
-    it('returns a GRANTED actor PII-clean with exact GPS', async () => {
+    it('returns a GRANTED actor PII-clean with approximate GPS (the 0.1° cell centre)', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/v1/actors/actor-granted-1')
         .expect(200);
@@ -779,8 +1080,43 @@ describe('PII boundary (HTTP e2e, in-memory Prisma)', () => {
         expect(JSON.stringify(wire)).not.toContain(forbiddenValue);
       }
       expect(wire.id).toBe('actor-granted-1');
-      expect(wire.gps).toEqual({ lat: -3.3869, long: 36.683 });
+      // `approximate-public-gps` FR-1: the cell centre of the stored
+      // (-3.3869, 36.683) — typed as a literal, never computed via
+      // `publicGps`. The stored point is not itself a centre, so returning it
+      // fails the equality AND the absence check below (NFR-3).
+      expect(wire.gps).toEqual({ lat: -3.35, long: 36.65 });
       expect(Object.keys(wire.gps)).toEqual(['lat', 'long']);
+      expect(res.text).not.toContain('-3.3869');
+      expect(res.text).not.toContain('36.683');
+    });
+
+    // `pabra-display-changes` FR-3 Scenario 3.1 on the detail read: the actor
+    // holds additional types (read off the fixture, not retyped) and the body
+    // carries neither the key nor the codes.
+    it('R4 detail carries no additionalTraderTypes, by key and by value, for an actor that holds some (3.1)', async () => {
+      const held = ACTORS.find((a) => a.id === 'actor-granted-1')!;
+      expect(held.additionalTypes).toEqual(hiddenAdditionalTypeRows());
+
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/actors/actor-granted-1')
+        .expect(200);
+
+      expect(res.body.id).toBe('actor-granted-1');
+      expect(res.body.traderType).toBe('seed_company'); // a live body, not a miss
+      expectNoHiddenAdditionalTypes(JSON.parse(JSON.stringify(res.body)));
+    });
+
+    it('R5 detail carries no retired capacity, by key and by value, for an actor that holds one (5.4)', async () => {
+      const held = ACTORS.find((a) => a.id === 'actor-granted-1') as Record<string, unknown>;
+      expect(held[RETIRED_CAPACITY_KEY]).toBe(STORED_CAPACITY_SENTINEL);
+
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/actors/actor-granted-1')
+        .expect(200);
+
+      expect(res.body.id).toBe('actor-granted-1');
+      expect(res.body.traderType).toBe('seed_company'); // a live body, not a miss
+      expectNoRetiredCapacity(JSON.parse(JSON.stringify(res.body)));
     });
 
     // T-11/DD-1 — DIRECTION 1 (FR-1): every PUBLICLY_DISCLOSED_FIELDS member
@@ -826,6 +1162,8 @@ describe('PII boundary (HTTP e2e, in-memory Prisma)', () => {
           marketLocation: 'Arusha Central Market',
           contactPerson: 'Amina Juma',
           otherCrops: 'Sesame, chia',
+          // `pabra-display-changes` FR-2 Scenario 2.1 on the detail read.
+          website: 'https://meru-seeds.example.org/',
         };
         for (const field of PUBLICLY_DISCLOSED_FIELDS) {
           expect(wire[field]).toBe(expectedByField[field]);
@@ -1069,6 +1407,26 @@ describe('PII boundary (HTTP e2e, in-memory Prisma)', () => {
       );
       expect(bySlug).toEqual({ sorghum: 1, common_bean: 2, groundnut: 1 });
     });
+
+    // `pabra-display-changes` FR-3 Scenario 3.3 — the 3 GRANTED fixture actors
+    // have 3 distinct MAIN types and hold 2 further additional types between
+    // them (the `actorAdditionalType` mock above returns them). `actorTypes` is
+    // 3, not 5; and the body carries no additional-type key or code.
+    it('R4 actorTypes counts main types only, though the GRANTED actors hold additional types (3.3)', async () => {
+      const additionalCodes = new Set(
+        GRANTED.flatMap((a) =>
+          (a.additionalTypes as { traderType: string }[]).map((t) => t.traderType),
+        ),
+      );
+      expect([...additionalCodes].sort()).toEqual([...HIDDEN_ADDITIONAL_TYPES].sort());
+
+      const res = await request(app.getHttpServer()).get('/api/v1/metrics').expect(200);
+
+      expect(res.body.actorTypes).toBe(3);
+      expectNoHiddenAdditionalTypes(JSON.parse(JSON.stringify(res.body)));
+      // FR-5 5.4 — the dashboard's numbers carry no capacity aggregate either.
+      expectNoRetiredCapacity(JSON.parse(JSON.stringify(res.body)));
+    });
   });
 });
 
@@ -1303,7 +1661,9 @@ const REGISTRATION_FORBIDDEN_KEYS: readonly string[] = [
   'gpsLongitude',
   'crops',
   'otherCrops',
-  'capacityTons',
+  // The retired capacity: a LEGACY stored payload still holds one (the fixtures
+  // below), and no registration response may echo it under its own name (FR-5 5.6).
+  RETIRED_CAPACITY_KEY,
   'phone',
   // The OTP-verified submitter address as it names itself in the REQUEST —
   // never a legitimate RESPONSE key on any of this module's four paths.
@@ -1336,8 +1696,9 @@ interface RegistrationFixtureRow {
     gpsLongitude: number;
     crops: string[];
     otherCrops: string;
-    capacityTons: number;
     phone: string;
+    /** The retired capacity key, held by LEGACY stored payloads (see `retiredCapacity`). */
+    [retired: string]: unknown;
   };
   submitterEmail: string;
   emailVerifiedAt: Date;
@@ -1372,7 +1733,7 @@ const APPROVED_REGISTRATION_ROW: RegistrationFixtureRow = {
     gpsLongitude: 33.4601234,
     crops: ['sorghum'],
     otherCrops: 'Approved Fixture Other Crop — DO NOT LEAK',
-    capacityTons: 84213,
+    ...retiredCapacity(84213),
     phone: '+255700003001',
   },
   submitterEmail: 'approved-fixture-do-not-leak@example.com',
@@ -1407,7 +1768,7 @@ const REJECTED_REGISTRATION_ROW: RegistrationFixtureRow = {
     gpsLongitude: 35.7401234,
     crops: ['groundnut'],
     otherCrops: 'Rejected Fixture Other Crop — DO NOT LEAK',
-    capacityTons: 71349,
+    ...retiredCapacity(71349),
     phone: '+255700003002',
   },
   submitterEmail: 'rejected-fixture-do-not-leak@example.com',
@@ -1444,7 +1805,7 @@ const SUBMIT_PAYLOAD_FIXTURE = {
   gpsLongitude: 33.4612345,
   crops: ['sorghum'],
   otherCrops: 'Submit Fixture Other Crop — DO NOT LEAK',
-  capacityTons: 63187,
+  ...retiredCapacity(63187),
   phone: '+255700009911',
 };
 const SUBMIT_SUBMITTER_EMAIL = 'submit-fixture-do-not-leak@example.com';
@@ -1490,7 +1851,7 @@ function nonPublicValues(row: RegistrationFixtureRow): string[] {
     row.payload.marketLocation,
     row.payload.otherCrops,
     row.payload.phone,
-    row.payload.capacityTons,
+    row.payload[RETIRED_CAPACITY_KEY] as number,
     row.payload.gpsLatitude,
     row.payload.gpsLongitude,
   ];
@@ -1515,7 +1876,7 @@ const REGISTRATION_LEAKABLE_VALUES: readonly string[] = [
   SUBMIT_PAYLOAD_FIXTURE.marketLocation,
   SUBMIT_PAYLOAD_FIXTURE.otherCrops,
   SUBMIT_PAYLOAD_FIXTURE.phone,
-  String(SUBMIT_PAYLOAD_FIXTURE.capacityTons),
+  String((SUBMIT_PAYLOAD_FIXTURE as Record<string, unknown>)[RETIRED_CAPACITY_KEY]),
   String(SUBMIT_PAYLOAD_FIXTURE.gpsLatitude),
   String(SUBMIT_PAYLOAD_FIXTURE.gpsLongitude),
 ];
@@ -2732,8 +3093,13 @@ describe(
       // TWO actors: `view` previews actor 1; every Accept in this gate targets
       // actor 2, so an Accept can never change what `view` previews (the
       // by-value sweep would otherwise sweep values the actor no longer holds).
+      // The previewed actor (1) HOLDS additional types (`pabra-display-changes`
+      // FR-3 3.1): the view body must carry neither the key nor the codes.
       harness = buildConsentPublicHarness(
-        [consentActorFixture(), consentActorFixture({ id: CONSENT_ACTOR_2_ID, traderId: 'TZ-CONSENT-0043' })],
+        [
+          consentActorFixture({ additionalTypes: hiddenAdditionalTypeRows() }),
+          consentActorFixture({ id: CONSENT_ACTOR_2_ID, traderId: 'TZ-CONSENT-0043' }),
+        ],
         [
           consentRowFixture(CONSENT_GATE_VIEW_TOKEN),
           consentRowFixture(CONSENT_GATE_RESPOND_TOKEN, { actorId: CONSENT_ACTOR_2_ID }),
@@ -2807,6 +3173,10 @@ describe(
           expect(res.body.record.contactPerson).toBe('Neema Mushi');
           expect(res.body.record.gps).not.toBeNull();
           expect(res.body.edition.sections.length).toBeGreaterThan(0);
+          // FR-3 3.1: the previewed actor holds additional types; none is shown.
+          expectNoHiddenAdditionalTypes(res.body.record);
+          // FR-5 5.4: the previewed actor holds a capacity (consentActorFixture); none is shown.
+          expectNoRetiredCapacity(res.body);
         },
       },
       [routeKey('POST', '/api/v1/consent/respond')]: {
@@ -2949,6 +3319,49 @@ describe(
       expect(res.body.record.contactPerson).toBe('Neema Mushi'); // a live body, not a miss
       for (const value of values) expect(res.text).not.toContain(value);
       for (const field of NEVER_PUBLIC_FIELDS) expect(Object.keys(res.body.record)).not.toContain(field);
+    });
+
+    // `pabra-display-changes` FR-2 Scenario 2.2's BUT: the token-bearer preview
+    // shows what accepting would publish (TRD §8), so for a NOT-yet-`GRANTED`
+    // actor with an open link `POST /consent/view` MUST return its website —
+    // through `toPublicDetail`, the one projection that also withholds
+    // `NEVER_PUBLIC_FIELDS`. Everything else a non-granted actor holds stays off
+    // the public list/detail/metrics (swept above); this is the ONE public path
+    // that carries it, and only for the bearer of the actor's own token.
+    // Reads what the viewed actor REALLY holds right now off the harness and
+    // asserts it is not `GRANTED`, so the "as if granted" claim is not vacuous.
+    it('the consent view returns the website of a NOT-yet-GRANTED actor with an open link (2.2 BUT)', async () => {
+      const live = harness.getActor()!;
+      expect(live.consentStatus).not.toBe(ConsentStatus.GRANTED);
+      expect(live.website).toBe(CONSENT_ACTOR_WEBSITE);
+
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/consent/view')
+        .send({ token: CONSENT_GATE_VIEW_TOKEN });
+
+      expect(res.status).toBe(200);
+      expect(res.body.record.contactPerson).toBe('Neema Mushi'); // a live body, not a miss
+      expect(res.body.record.website).toBe(CONSENT_ACTOR_WEBSITE);
+      expectConsentResponseClean(res);
+    });
+
+    // `pabra-display-changes` FR-3 Scenario 3.1 on the token-bearer read. Reads
+    // what the viewed actor REALLY holds right now off the harness (not the
+    // fixture literal) so the sweep cannot go vacuous, then asserts the whole
+    // view body — not only `record` — carries no additional type.
+    it('R4 the consent view carries no additionalTraderTypes, by key and by value, for an actor that holds some (3.1)', async () => {
+      const live = harness.getActor()!;
+      expect(live.additionalTypes).toEqual(hiddenAdditionalTypeRows());
+
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/consent/view')
+        .send({ token: CONSENT_GATE_VIEW_TOKEN });
+
+      expect(res.status).toBe(200);
+      expect(res.body.record.contactPerson).toBe('Neema Mushi'); // a live body, not a miss
+      expectNoHiddenAdditionalTypes(res.body);
+      // FR-5 5.4 — the consent actor holds a stored capacity; the preview never shows it.
+      expectNoRetiredCapacity(res.body);
     });
   },
 );

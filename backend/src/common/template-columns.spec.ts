@@ -25,7 +25,7 @@ describe('template-columns', () => {
   };
 
   it('exports the template version stamp', () => {
-    expect(TEMPLATE_VERSION).toBe('v6');
+    expect(TEMPLATE_VERSION).toBe('v7');
   });
 
   it('lists columns in the exact field-staff order', () => {
@@ -39,7 +39,7 @@ describe('template-columns', () => {
       'marketLocation',
       'sex',
       'position',
-      'capacityTons',
+      'website',
       'technicalSupport',
       'phone',
       'email',
@@ -55,6 +55,16 @@ describe('template-columns', () => {
       'contactPerson',
       'otherCrops',
     ]);
+  });
+
+  // pabra-display-changes T-2 (FR-1, NFR-4) — Website, v7.
+  it('places the optional Website column right after Position, with no allowed-value list (v7)', () => {
+    const fields = TEMPLATE_COLUMNS.map((c) => c.field);
+    expect(fields.indexOf('website')).toBe(fields.indexOf('position') + 1);
+    expect(byField('website').header).toBe('Website');
+    expect(byField('website').required).toBe(false);
+    expect(byField('website').allowedValues).toBeUndefined();
+    expect(byField('website').format).toBe('Optional. e.g. https://example.org');
   });
 
   /** T-4 (consent-intake/intake-required-fields) — the four columns the
@@ -74,8 +84,9 @@ describe('template-columns', () => {
    * existing column's required/optional status is ever flipped, by this task
    * or a later one.
    *
-   * T-4 (consent-intake/intake-required-fields) — Contact Person, Capacity,
-   * Phone and Email flip to `true` here, derived from `INTAKE_REQUIRED_FIELDS`
+   * T-4 (consent-intake/intake-required-fields) — Contact Person,
+   * Phone and Email flip to `true` here (Capacity did too, until it was retired
+   * by pabra-display-changes FR-5), derived from `INTAKE_REQUIRED_FIELDS`
    * (NFR-1) rather than a second hand-maintained boolean list.
    */
   it('pins every column\'s required flag by value, matching the intake contract (NFR-1)', () => {
@@ -92,7 +103,7 @@ describe('template-columns', () => {
       marketLocation: false,
       sex: false,
       position: false,
-      capacityTons: true,
+      website: false,
       technicalSupport: false,
       phone: true,
       email: true,
@@ -132,7 +143,7 @@ describe('template-columns', () => {
       (c) => c.field,
     );
     expect(required.sort()).toEqual(
-      ['traderName', 'traderType', 'country', 'region', 'contactPerson', 'capacityTons', 'phone', 'email'].sort(),
+      ['traderName', 'traderType', 'country', 'region', 'contactPerson', 'phone', 'email'].sort(),
     );
   });
 
@@ -187,7 +198,6 @@ describe('template-columns', () => {
 
   it('provides format hints for the numeric/GPS/phone/email columns', () => {
     for (const field of [
-      'capacityTons',
       'phone',
       'email',
       'gpsLatitude',

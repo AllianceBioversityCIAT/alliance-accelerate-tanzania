@@ -5,8 +5,8 @@
  * Covers:
  *   (a) encode→decode identity for a full filter set (all handled fields)
  *   (b) empty / undefined fields are omitted from URLSearchParams
- *   (c) invalid numeric param (capacityMin=abc) decodes to undefined without throwing
- *   (d) capacityMin of 0 is preserved (0 is a valid finite number)
+ *   (c) a stale bookmark's retired capacityMin/capacityMax params are ignored,
+ *       never an error and never a key on the parsed object (pabra-display-changes P-8)
  */
 
 import { encodeFilters, decodeFilters } from './filters-url';
@@ -25,8 +25,6 @@ describe('encodeFilters / decodeFilters round-trip', () => {
       region: 'Dodoma',
       district: 'Dodoma Urban',
       search: 'green',
-      capacityMin: 10,
-      capacityMax: 500,
     };
 
     const result = decodeFilters(encodeFilters(q));
@@ -36,7 +34,7 @@ describe('encodeFilters / decodeFilters round-trip', () => {
   it('round-trips a partial filter set (only some fields set)', () => {
     const q: ActorsQuery = {
       crop: 'common_bean',
-      capacityMax: 200,
+      role: 'ngo',
     };
 
     const result = decodeFilters(encodeFilters(q));
@@ -71,12 +69,12 @@ describe('encodeFilters — omits empty / undefined fields', () => {
     expect(params.get('district')).toBe('Mwanza');
   });
 
-  it('omits number fields that are undefined', () => {
-    const q: ActorsQuery = { capacityMin: undefined, capacityMax: 100 };
-    const params = encodeFilters(q);
+  it('does not encode the retired capacity keys even if a stale object carries them', () => {
+    const params = encodeFilters({ crop: 'sorghum', capacityMin: 5, capacityMax: 100 } as ActorsQuery);
 
     expect(params.has('capacityMin')).toBe(false);
-    expect(params.get('capacityMax')).toBe('100');
+    expect(params.has('capacityMax')).toBe(false);
+    expect(params.get('crop')).toBe('sorghum');
   });
 
   it('does NOT encode page or pageSize even when provided', () => {
@@ -90,68 +88,36 @@ describe('encodeFilters — omits empty / undefined fields', () => {
 });
 
 // ---------------------------------------------------------------------------
-// (c) Invalid numeric param decodes to undefined without throwing
+// (c) Retired capacity params are ignored (P-8)
 // ---------------------------------------------------------------------------
 
-describe('decodeFilters — resilience to garbage numeric input', () => {
-  it('decodes capacityMin=abc to undefined without throwing', () => {
-    const params = new URLSearchParams('capacityMin=abc');
+describe('decodeFilters — retired capacity params from an old bookmark', () => {
+  it('ignores ?capacityMin=5 without error, leaving no capacityMin key', () => {
     let result: ActorsQuery | undefined;
 
     expect(() => {
-      result = decodeFilters(params);
+      result = decodeFilters(new URLSearchParams('capacityMin=5'));
     }).not.toThrow();
 
-    expect(result!.capacityMin).toBeUndefined();
+    expect(result).toEqual({});
+    expect(result).not.toHaveProperty('capacityMin');
   });
 
-  it('decodes capacityMax=NaN to undefined without throwing', () => {
-    const params = new URLSearchParams('capacityMax=NaN');
-    const result = decodeFilters(params);
-
-    expect(result.capacityMax).toBeUndefined();
+  it('ignores capacityMax and garbage values the same way', () => {
+    for (const raw of ['capacityMax=500', 'capacityMin=abc', 'capacityMax=NaN', 'capacityMin=0']) {
+      const result = decodeFilters(new URLSearchParams(raw));
+      expect(result).toEqual({});
+    }
   });
 
-  it('decodes capacityMin=Infinity to undefined (non-finite)', () => {
-    const params = new URLSearchParams('capacityMin=Infinity');
-    const result = decodeFilters(params);
+  it('keeps the remaining valid filters when a stale capacity param sits beside them (AND)', () => {
+    const result = decodeFilters(
+      new URLSearchParams('capacityMin=10&crop=sorghum&capacityMax=50&role=cooperative'),
+    );
 
-    expect(result.capacityMin).toBeUndefined();
-  });
-
-  it('leaves other valid fields intact when one numeric field is garbage', () => {
-    const params = new URLSearchParams('capacityMin=abc&crop=sorghum&capacityMax=50');
-    const result = decodeFilters(params);
-
-    expect(result.capacityMin).toBeUndefined();
-    expect(result.crop).toBe('sorghum');
-    expect(result.capacityMax).toBe(50);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// (d) capacityMin of 0 is preserved (0 is a valid finite number)
-// ---------------------------------------------------------------------------
-
-describe('decodeFilters — zero is a valid capacityMin / capacityMax', () => {
-  it('preserves capacityMin=0 through encode → decode', () => {
-    const q: ActorsQuery = { capacityMin: 0 };
-    const result = decodeFilters(encodeFilters(q));
-
-    expect(result.capacityMin).toBe(0);
-  });
-
-  it('encodes capacityMin=0 as a URL param (must not be omitted)', () => {
-    const params = encodeFilters({ capacityMin: 0 });
-    expect(params.has('capacityMin')).toBe(true);
-    expect(params.get('capacityMin')).toBe('0');
-  });
-
-  it('decodes a raw URLSearchParams with capacityMin=0 to the number 0', () => {
-    const params = new URLSearchParams('capacityMin=0');
-    const result = decodeFilters(params);
-
-    expect(result.capacityMin).toBe(0);
+    expect(result).toEqual({ crop: 'sorghum', role: 'cooperative' });
+    expect(result).not.toHaveProperty('capacityMin');
+    expect(result).not.toHaveProperty('capacityMax');
   });
 });
 

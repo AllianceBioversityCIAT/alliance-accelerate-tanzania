@@ -18,6 +18,7 @@ import { ActorAuditAction, Prisma } from '@prisma/client';
 import { ActorAuditService, ActingAdmin } from './actor-audit.service';
 import { AdminActor } from './admin-actor.serializer';
 import { toAuditEntry } from './audit-entry.serializer';
+import { RETIRED_CAPACITY_KEY } from '../test/support/retired-capacity';
 
 const acting: ActingAdmin = {
   sub: 'admin-sub-123',
@@ -38,7 +39,7 @@ function fixtureActor(overrides: Partial<AdminActor> = {}): AdminActor {
     sex: 'M',
     position: 'Director',
     marketLocation: 'Arusha Central Market',
-    capacityTons: 1850,
+    website: null,
     otherCrops: null,
     technicalSupport: 'Needs cold storage',
     phone: '+255700000000',
@@ -134,8 +135,12 @@ describe('ActorAuditService', () => {
         crops: actor.crops,
       });
 
+      // pabra-display-changes T-2 — the snapshot carries the website key (null here).
+      expect(changes.values).toHaveProperty('website', null);
+
+      // FR-5: the retired capacity is in no snapshot.
+      expect(changes.values).not.toHaveProperty(RETIRED_CAPACITY_KEY);
       // Decimal fields must be strings (design §2).
-      expect(changes.values.capacityTons).toBe('1850');
       expect(changes.values.gpsLatitude).toBe('-3.3869');
       expect(changes.values.gpsLongitude).toBe('36.683');
       expect(changes.values.gpsAltitude).toBe('1400');
@@ -246,6 +251,42 @@ describe('ActorAuditService', () => {
       });
     });
 
+    // pabra-display-changes T-2 (FR-1, Scenario 1.1) — "the admin detail and the
+    // audit log show it". An update that changes ONLY the website must still
+    // write a row (before this field joined AUDITABLE_FIELDS it would write none).
+    it('writes a diff row when only the website changes, and records its from/to', async () => {
+      const tx = mockTx();
+      const before = fixtureActor({ website: null });
+      const after = fixtureActor({ website: 'https://seeds.example.org/' });
+      tx.actorAuditLog.create = jest.fn().mockResolvedValue({ id: 'log-update-website' } as never);
+
+      await service.logUpdate(tx, before, after, acting);
+
+      expect(tx.actorAuditLog.create).toHaveBeenCalledTimes(1);
+      const changes = (
+        (tx.actorAuditLog.create as jest.Mock).mock.calls[0][0]
+          .data as Record<string, unknown>
+      ).changes as { kind: string; fields: Record<string, { from: unknown; to: unknown }> };
+      expect(changes.kind).toBe('diff');
+      expect(Object.keys(changes.fields)).toEqual(['website']);
+      expect(changes.fields.website).toEqual({ from: null, to: 'https://seeds.example.org/' });
+    });
+
+    it('records clearing a website as a diff to null', async () => {
+      const tx = mockTx();
+      const before = fixtureActor({ website: 'https://seeds.example.org/' });
+      const after = fixtureActor({ website: null });
+      tx.actorAuditLog.create = jest.fn().mockResolvedValue({ id: 'log-update-website-2' } as never);
+
+      await service.logUpdate(tx, before, after, acting);
+
+      const changes = (
+        (tx.actorAuditLog.create as jest.Mock).mock.calls[0][0]
+          .data as Record<string, unknown>
+      ).changes as { fields: Record<string, { from: unknown; to: unknown }> };
+      expect(changes.fields.website).toEqual({ from: 'https://seeds.example.org/', to: null });
+    });
+
     it('writes a diff when crops change', async () => {
       const tx = mockTx();
       const before = fixtureActor({ crops: ['sorghum'] });
@@ -334,8 +375,8 @@ describe('ActorAuditService', () => {
 
     it('serializes Decimal changes as strings', async () => {
       const tx = mockTx();
-      const before = fixtureActor({ capacityTons: 1000, gpsLatitude: -3.0 });
-      const after = fixtureActor({ capacityTons: 2000.5, gpsLatitude: -3.5 });
+      const before = fixtureActor({ gpsLatitude: -3.0 });
+      const after = fixtureActor({ gpsLatitude: -3.5 });
       tx.actorAuditLog.create = jest.fn().mockResolvedValue({ id: 'log-dec' });
 
       await service.logUpdate(tx, before, after, acting);
@@ -347,7 +388,7 @@ describe('ActorAuditService', () => {
         ).changes as { fields: Record<string, { from: unknown; to: unknown }> }
       ).fields;
 
-      expect(fields.capacityTons).toEqual({ from: '1000', to: '2000.5' });
+      expect(fields).not.toHaveProperty(RETIRED_CAPACITY_KEY);
       expect(fields.gpsLatitude).toEqual({ from: '-3', to: '-3.5' });
     });
 
@@ -632,7 +673,7 @@ describe('ActorAuditService', () => {
       const values = (
         data[0].changes as { values: Record<string, unknown> }
       ).values;
-      expect(values.capacityTons).toBe('1850');
+      expect(values).not.toHaveProperty(RETIRED_CAPACITY_KEY);
       expect(values.gpsLatitude).toBe('-3.3869');
       expect(values.crops).toEqual(['sorghum', 'common_bean']);
     });
@@ -807,7 +848,6 @@ describe('ActorAuditService', () => {
         crops: actor.crops,
       });
       // Decimal fields must be strings, matching logCreate's contract.
-      expect(changes.values.capacityTons).toBe('1850');
       expect(changes.values.gpsLatitude).toBe('-3.3869');
     });
 

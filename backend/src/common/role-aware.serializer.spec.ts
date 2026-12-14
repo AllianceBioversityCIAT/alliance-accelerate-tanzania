@@ -1,5 +1,6 @@
 import { ConsentStatus, Prisma } from '@prisma/client';
 import { CONTACT_BLOCK_FIELDS } from './pii-consent.policy';
+import { RETIRED_CAPACITY_KEY, retiredCapacity } from '../test/support/retired-capacity';
 import {
   PublicActorListItem,
   SerializableActor,
@@ -57,11 +58,15 @@ const fullActor = (
   region: 'Mbeya',
   district: 'Mbeya Urban',
   traderType: 'seed_company',
-  capacityTons: new Prisma.Decimal('1250.50'),
+  // FR-5 — a STORED capacity the projections must never emit (absence below is not vacuous).
+  ...retiredCapacity(120),
   consentStatus: ConsentStatus.GRANTED,
   // T-7/FR-9 — list-set fields: ship on BOTH toPublicListItem and toPublicDetail.
   sex: 'F',
   otherCrops: 'chia, sesame',
+  // `pabra-display-changes` FR-2/DD-2 — list-set too: ships on BOTH projections,
+  // never part of the contact block.
+  website: 'https://mbeyaseed.example.org/',
   // T-7/FR-1 — contact block: toPublicDetail ONLY, must never reach the list (FR-9).
   contactPerson: 'Amina Juma',
   position: 'Managing Director',
@@ -70,7 +75,8 @@ const fullActor = (
   email: 'contact@mbeyaseed.co.tz',
   // Never-public (T-6/FR-3) — must never surface on any public path:
   technicalSupport: 'Cleaning and grading equipment',
-  // GPS — exact, altitude/accuracy must never surface:
+  // GPS — the STORED point (public output is its cell centre, never this);
+  // altitude/accuracy must never surface:
   gpsLatitude: new Prisma.Decimal('-8.9094000'),
   gpsLongitude: new Prisma.Decimal('33.4607000'),
   gpsAltitude: new Prisma.Decimal('1700.00'),
@@ -88,8 +94,6 @@ describe('toPublicListItem / toPublicDetail — PII boundary (FR-1/FR-9)', () =>
     const result = toPublicListItem(fullActor());
     expect(Object.keys(result).sort()).toEqual(
       [
-        'additionalTraderTypes',
-        'capacityTons',
         'country',
         'crops',
         'district',
@@ -100,6 +104,7 @@ describe('toPublicListItem / toPublicDetail — PII boundary (FR-1/FR-9)', () =>
         'sex',
         'traderName',
         'traderType',
+        'website',
       ].sort(),
     );
   });
@@ -108,8 +113,6 @@ describe('toPublicListItem / toPublicDetail — PII boundary (FR-1/FR-9)', () =>
     const result = toPublicDetail(fullActor());
     expect(Object.keys(result).sort()).toEqual(
       [
-        'additionalTraderTypes',
-        'capacityTons',
         'contactPerson',
         'country',
         'crops',
@@ -125,8 +128,28 @@ describe('toPublicListItem / toPublicDetail — PII boundary (FR-1/FR-9)', () =>
         'sex',
         'traderName',
         'traderType',
+        'website',
       ].sort(),
     );
+  });
+
+  // `pabra-display-changes` FR-2 Scenarios 2.1/2.4 (backend half) — `website`
+  // is a list-set field (DD-2): on the list projection AND, composed by name,
+  // on the detail projection, with the stored value passed through untouched
+  // (validation and canonicalisation happen on write, `common/website.ts`).
+  // An actor with none carries the KEY with `null`, never an omitted key.
+  it('both projections emit website by value, and null when the actor has none (2.1, 2.4)', () => {
+    const withSite = fullActor();
+    expect(toPublicListItem(withSite).website).toBe('https://mbeyaseed.example.org/');
+    expect(toPublicDetail(withSite).website).toBe('https://mbeyaseed.example.org/');
+
+    for (const website of [null, undefined]) {
+      const without = fullActor({ website });
+      for (const projected of [toPublicListItem(without), toPublicDetail(without)]) {
+        expect(Object.prototype.hasOwnProperty.call(projected, 'website')).toBe(true);
+        expect(projected.website).toBeNull();
+      }
+    }
   });
 
   it('emits the stored country on both projections', () => {
@@ -135,13 +158,26 @@ describe('toPublicListItem / toPublicDetail — PII boundary (FR-1/FR-9)', () =>
     expect(toPublicDetail(actor).country).toBe('KE');
   });
 
-  it('emits additionalTraderTypes sorted in taxonomy order, [] when absent (list and detail)', () => {
+  // `pabra-display-changes` FR-3 Scenario 3.1 — additional types are admin-only
+  // data. The projections ACCEPT the relation (a Prisma row loaded with it is
+  // a valid input) and must not emit it: not the key, not the codes, whether
+  // the actor holds some or none.
+  it('R4 public list item and detail drop additionalTraderTypes, by key and by value (3.1)', () => {
     const actor = fullActor({
       additionalTypes: [{ traderType: 'offtaker' }, { traderType: 'cooperative' }],
     });
-    expect(toPublicListItem(actor).additionalTraderTypes).toEqual(['cooperative', 'offtaker']);
-    expect(toPublicDetail(actor).additionalTraderTypes).toEqual(['cooperative', 'offtaker']);
-    expect(toPublicListItem(fullActor()).additionalTraderTypes).toEqual([]);
+    for (const projected of [
+      toPublicListItem(actor),
+      toPublicDetail(actor),
+      toPublicListItem(fullActor()),
+      toPublicDetail(fullActor()),
+    ]) {
+      expect(projected).not.toHaveProperty('additionalTraderTypes');
+      expect(projected).not.toHaveProperty('additionalTypes');
+    }
+    // By value: the `offtaker`/`cooperative` codes appear nowhere in either output.
+    expect(JSON.stringify(toPublicListItem(actor))).not.toMatch(/offtaker|cooperative/);
+    expect(JSON.stringify(toPublicDetail(actor))).not.toMatch(/offtaker|cooperative/);
   });
 
   it('toPublicListItem never carries a contact-block field (FR-9, by key)', () => {
@@ -188,16 +224,18 @@ describe('toPublicListItem / toPublicDetail — PII boundary (FR-1/FR-9)', () =>
       region: 'Mbeya',
       district: 'Mbeya Urban',
       traderType: 'seed_company',
-      capacityTons: 1250.5,
     });
+    expect(result).not.toHaveProperty(RETIRED_CAPACITY_KEY);
   });
 });
 
 describe('toPublicListItem — consent-gated GPS (FR-5/DD-3)', () => {
-  it('includes exact gps {lat,long} ONLY when consent is GRANTED', () => {
+  it('includes gps {lat,long} as the CELL CENTRE of the stored point, ONLY when consent is GRANTED (FR-1)', () => {
+    // Stored (-8.9094, 33.4607) -> centre of its 0.1-degree cell (-8.95, 33.45).
+    // Literal on purpose: the stored value must never reach the wire.
     expect(
       toPublicListItem(fullActor({ consentStatus: ConsentStatus.GRANTED })).gps,
-    ).toEqual({ lat: -8.9094, long: 33.4607 });
+    ).toEqual({ lat: -8.95, long: 33.45 });
   });
 
   it('returns gps: null for UNKNOWN and DENIED even with GPS populated', () => {
@@ -209,7 +247,7 @@ describe('toPublicListItem — consent-gated GPS (FR-5/DD-3)', () => {
     ).toBeNull();
   });
 
-  it('a non-granted actor with all PII populated leaks neither the contact block nor exact GPS', () => {
+  it('a non-granted actor with all PII populated leaks neither the contact block nor any GPS point', () => {
     expect(CONTACT_BLOCK_FIELDS.length).toBeGreaterThan(0);
     const projected = toPublicListItem(
       fullActor({ consentStatus: ConsentStatus.DENIED }),
@@ -242,12 +280,9 @@ describe('toPublicListItem — crops mapping', () => {
   });
 });
 
-describe('toPublicListItem — district/capacity nullability', () => {
-  it('normalizes missing district and capacity to null', () => {
-    const result = toPublicListItem(
-      fullActor({ district: undefined, capacityTons: undefined }),
-    );
+describe('toPublicListItem — district nullability', () => {
+  it('normalizes a missing district to null', () => {
+    const result = toPublicListItem(fullActor({ district: undefined }));
     expect(result.district).toBeNull();
-    expect(result.capacityTons).toBeNull();
   });
 });

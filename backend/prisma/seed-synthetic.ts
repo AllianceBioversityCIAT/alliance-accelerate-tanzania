@@ -3,7 +3,7 @@
  * realistic scale (infra/aws-deployment dev environment).
  *
  * ⚠️ Contains NO real data. It mirrors only the AGGREGATE shape of the Partner
- * Profile file (region frequencies, trader-type split, capacity quartiles,
+ * Profile file (region frequencies, trader-type split,
  * ~436 rows) — derived locally, never committed — and pairs it with PUBLIC
  * region coordinates. Every identity is synthetic, GPS is generated near public
  * region centroids with jitter (no real point), and NO PII is written
@@ -71,13 +71,6 @@ const GEO = ['Highlands', 'Valley', 'Lakeside', 'Plateau', 'Sunrise', 'Greenbelt
 const CROPWORD = ['Sorghum', 'Bean', 'Groundnut', 'Grain', 'Cereal', 'Harvest', 'Agro', 'Seed'];
 const SUFFIX = ['Cooperative', 'Traders', 'Aggregators', 'Agro-Dealers', 'Seed Co.', 'Growers Union', 'Enterprises Ltd', 'Produce Ltd'];
 
-// Capacity ~ lognormal matching the source quartiles (p25 2.7 / p50 16.8 / p75 125),
-// clamped to drop the extreme tail so the test set stays sensible.
-function capacity(): number {
-  const v = Math.exp(gauss(Math.log(16.8), 1.35));
-  return Math.round(Math.min(Math.max(v, 0.1), 5000) * 100) / 100;
-}
-
 function jitterCoord(base: number, sd = 0.25): number {
   return Math.round((base + gauss(0, sd)) * 1e6) / 1e6;
 }
@@ -114,7 +107,6 @@ async function main(): Promise<void> {
         region: r.name,
         district: `${r.name} ${pick(['Urban', 'Rural', 'District'])}`,
         traderType,
-        capacityTons: new Prisma.Decimal(capacity()),
         gpsLatitude: new Prisma.Decimal(jitterCoord(r.lat)),
         gpsLongitude: new Prisma.Decimal(jitterCoord(r.lon)),
         // NO PII: phone/email/sex/position/marketLocation left null.

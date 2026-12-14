@@ -4,8 +4,9 @@
  * Filter: `KpiBand` (matched via filename).
  *
  * Covers:
- *   (a) Given a populated kpis object, the matching count, region count,
- *       actor types, and "N reporting capacity" basis text render correctly.
+ *   (a) Given a populated kpis object, the matching count, region count and
+ *       actor types render correctly, in exactly three tiles with no capacity
+ *       tile (pabra-display-changes FR-5 5.5).
  *   (b) Given kpis=null, Skeleton placeholders render and the component
  *       does not crash (NFR-6 safe null handling).
  *   (c) Given loading=true (with or without kpis), Skeletons render and
@@ -23,9 +24,6 @@ import type { DashboardKpis } from '@/lib/dashboard/aggregate';
 
 const FULL_KPIS: DashboardKpis = {
   matchingCount: 42,
-  totalCapacityTons: 12_500,
-  medianCapacityTons: 250,
-  capacityReportingCount: 18,
   regionsCovered: 7,
   actorTypes: 4,
 };
@@ -52,7 +50,7 @@ describe('KpiBand', () => {
     document.body.innerHTML = '';
   });
 
-  // ── (a) Populated kpis — values and basis text render ───────────────────
+  // ── (a) Populated kpis — values render ──────────────────────────────────
 
   describe('given a populated kpis object', () => {
     beforeEach(() => {
@@ -74,38 +72,31 @@ describe('KpiBand', () => {
       expect(screen.getByText('4')).toBeInTheDocument();
     });
 
-    it('renders the "N reporting capacity" basis sublabel for total capacity', () => {
-      // capacityReportingCount: 18 → "over 18 reporting capacity"
-      const basisElements = screen.getAllByText(/over 18 reporting capacity/i);
-      expect(basisElements.length).toBeGreaterThanOrEqual(1);
-    });
-
-    it('renders the "N reporting capacity" basis sublabel for median capacity', () => {
-      // Both total and median share the same basis sublabel.
-      const basisElements = screen.getAllByText(/over 18 reporting capacity/i);
-      // Expect at least 2 instances (one for total, one for median).
-      expect(basisElements.length).toBeGreaterThanOrEqual(2);
-    });
-
-    it('renders all five KPI card labels', () => {
+    it('renders all three KPI card labels', () => {
       expect(screen.getByText('Matching actors')).toBeInTheDocument();
-      expect(screen.getByText('Total capacity (t)')).toBeInTheDocument();
-      expect(screen.getByText('Median capacity (t)')).toBeInTheDocument();
       expect(screen.getByText('Regions covered')).toBeInTheDocument();
       expect(screen.getByText('Actor types')).toBeInTheDocument();
     });
 
-    it('renders no Skeleton placeholders when data is ready', () => {
-      expect(getSkeletonCount()).toBe(0);
+    // R8 — FR-5 5.5: the capacity tiles are gone. `queryAllByText(...).length`
+    // (not `queryByText`) so a leftover tile fails on the assertion, not on a
+    // "multiple elements" lookup error.
+    it('R8 KpiBand has no capacity tile', () => {
+      expect(screen.queryAllByText(/capacity/i)).toHaveLength(0);
     });
 
-    it('renders the total capacity with thousands separator', () => {
-      // 12_500 → "12,500" (en-US) or locale-equivalent.
-      // Test for the numeric substring without assuming separator character.
-      const el = screen.getByText((_, node) =>
-        node?.tagName === 'SPAN' && /12[,.]?500/.test(node.textContent ?? ''),
-      );
-      expect(el).toBeInTheDocument();
+    it('renders exactly three tiles', () => {
+      expect(document.querySelectorAll('dt')).toHaveLength(3);
+    });
+
+    it('lays the tiles out as grid-cols-1 sm:grid-cols-3, with no wider breakpoint', () => {
+      const grid = document.querySelector('section > div');
+      expect(grid).toHaveClass('grid-cols-1', 'sm:grid-cols-3');
+      expect(grid?.className).not.toMatch(/\blg:grid-cols-/);
+    });
+
+    it('renders no Skeleton placeholders when data is ready', () => {
+      expect(getSkeletonCount()).toBe(0);
     });
   });
 
@@ -118,8 +109,8 @@ describe('KpiBand', () => {
 
     it('renders Skeleton placeholders for every card (NFR-6)', () => {
       render(<KpiBand kpis={null} />);
-      // 5 cards × at least 1 Skeleton each (value slot).
-      expect(getSkeletonCount()).toBeGreaterThanOrEqual(5);
+      // 3 cards × at least 1 Skeleton each (value slot).
+      expect(getSkeletonCount()).toBeGreaterThanOrEqual(3);
     });
 
     it('renders no numeric KPI values when kpis is null', () => {
@@ -130,11 +121,9 @@ describe('KpiBand', () => {
       expect(screen.queryByText('4')).not.toBeInTheDocument();
     });
 
-    it('still renders all five card labels when kpis is null', () => {
+    it('still renders all three card labels when kpis is null', () => {
       render(<KpiBand kpis={null} />);
       expect(screen.getByText('Matching actors')).toBeInTheDocument();
-      expect(screen.getByText('Total capacity (t)')).toBeInTheDocument();
-      expect(screen.getByText('Median capacity (t)')).toBeInTheDocument();
       expect(screen.getByText('Regions covered')).toBeInTheDocument();
       expect(screen.getByText('Actor types')).toBeInTheDocument();
     });
@@ -149,12 +138,12 @@ describe('KpiBand', () => {
 
     it('renders Skeleton placeholders while loading (NFR-6)', () => {
       render(<KpiBand kpis={null} loading={true} />);
-      expect(getSkeletonCount()).toBeGreaterThanOrEqual(5);
+      expect(getSkeletonCount()).toBeGreaterThanOrEqual(3);
     });
 
     it('renders Skeleton placeholders even when kpis is provided but loading=true', () => {
       render(<KpiBand kpis={FULL_KPIS} loading={true} />);
-      expect(getSkeletonCount()).toBeGreaterThanOrEqual(5);
+      expect(getSkeletonCount()).toBeGreaterThanOrEqual(3);
     });
 
     it('does not render KPI numeric values while loading', () => {
@@ -164,9 +153,9 @@ describe('KpiBand', () => {
       expect(screen.queryByText('4')).not.toBeInTheDocument();
     });
 
-    it('renders no basis sublabel text while loading', () => {
+    it('renders no capacity text while loading', () => {
       render(<KpiBand kpis={FULL_KPIS} loading={true} />);
-      expect(screen.queryByText(/reporting capacity/i)).not.toBeInTheDocument();
+      expect(screen.queryAllByText(/capacity/i)).toHaveLength(0);
     });
   });
 });

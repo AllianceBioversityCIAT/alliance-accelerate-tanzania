@@ -129,9 +129,6 @@ export default function ActorTypeChart({ data }: ActorTypeChartProps) {
       valueHeader="Actor count"
     >
       <InnerChart series={series} />
-      <p className="mt-2 text-xs text-muted">
-        An actor can have several types, so the bars can add up to more than the total number of actors.
-      </p>
     </ChartCard>
   );
 }

@@ -60,24 +60,15 @@ export class MetricsService {
    * construction); `crops` reports the per-slug GRANTED count for all three.
    */
   async getMetrics(): Promise<Metrics> {
-    const [
-      actorsMapped,
-      regionGroups,
-      typeGroups,
-      additionalTypeGroups,
-      cropCounts,
-    ] = await Promise.all([
+    const [actorsMapped, regionGroups, typeGroups, cropCounts] = await Promise.all([
       // actorsMapped — total consented actors mapped.
       this.prisma.actor.count({ where: GRANTED_ONLY }),
       // regionsCovered — distinct (country, region) pairs among GRANTED actors.
       this.prisma.actor.groupBy({ by: ['country', 'region'], where: GRANTED_ONLY }),
-      // actorTypes — distinct traderTypes among GRANTED actors.
+      // actorTypes — distinct MAIN traderTypes among GRANTED actors. Additional
+      // types are admin-only data and are never counted here
+      // (`pabra-display-changes` FR-3 3.3).
       this.prisma.actor.groupBy({ by: ['traderType'], where: GRANTED_ONLY }),
-      // ...plus distinct additional types of GRANTED actors (equal weight).
-      this.prisma.actorAdditionalType.groupBy({
-        by: ['traderType'],
-        where: { actor: GRANTED_ONLY },
-      }),
       // crops[] — per-slug count of GRANTED actors linked to that crop.
       Promise.all(
         CROP_SLUGS.map((slug) =>
@@ -101,10 +92,7 @@ export class MetricsService {
       // cropsTracked — tracked crops that have ≥1 GRANTED actor (capped at 3).
       cropsTracked: crops.filter((c) => c.mappedActors > 0).length,
       regionsCovered: regionGroups.length,
-      actorTypes: new Set([
-        ...typeGroups.map((g) => g.traderType),
-        ...additionalTypeGroups.map((g) => g.traderType),
-      ]).size,
+      actorTypes: typeGroups.length,
       crops,
     };
   }

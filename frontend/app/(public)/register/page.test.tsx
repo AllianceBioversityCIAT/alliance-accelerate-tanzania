@@ -63,7 +63,6 @@ async function fillMinimalValidForm(user: ReturnType<typeof userEvent.setup>) {
   fireEvent.change(screen.getByLabelText(/^main actor type/i), { target: { value: 'seed_company' } });
   await selectRegion(user, 'Arusha');
   fireEvent.click(screen.getByLabelText(/^sorghum/i));
-  fireEvent.change(screen.getByLabelText(/capacity \(tons\)/i), { target: { value: '10' } });
   fireEvent.change(screen.getByLabelText(/contact person/i), { target: { value: 'Jane Doe' } });
   fireEvent.change(screen.getByLabelText(/^phone/i), { target: { value: '+255700000000' } });
   fireEvent.change(screen.getByLabelText(/^email/i), {
@@ -168,8 +167,6 @@ describe('RegisterPage', () => {
     expect(screen.getByLabelText(/^main actor type/i)).toHaveValue('seed_company');
     expect(screen.getByLabelText(/contact person/i)).toHaveValue('Jane Doe');
     expect(screen.getByLabelText(/^phone/i)).toHaveValue('+255700000000');
-    // Numeric input — `toHaveValue` yields a number here, not the raw string.
-    expect(screen.getByLabelText(/capacity \(tons\)/i)).toHaveValue(10);
     expect(screen.getByLabelText(/^email/i)).toHaveValue('jane@kilimanjaroseed.co.tz');
     expect(screen.getByLabelText(/^sorghum/i)).toBeChecked();
   });

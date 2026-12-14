@@ -10,7 +10,6 @@ import {
   normalizeRegion,
   normalizeSex,
   normalizeTraderType,
-  parseCapacityTons,
 } from './normalize';
 
 /**
@@ -255,22 +254,6 @@ describe('normalizeSex', () => {
     expect(normalizeSex('  ')).toBeNull();
     expect(normalizeSex(null)).toBeNull();
     expect(normalizeSex('xyz')).toBeNull();
-  });
-});
-
-describe('parseCapacityTons', () => {
-  it('accepts non-negative numbers and numeric strings', () => {
-    expect(parseCapacityTons(1250.5)).toBe(1250.5);
-    expect(parseCapacityTons('1250.5')).toBe(1250.5);
-    expect(parseCapacityTons(0)).toBe(0);
-  });
-
-  it('returns null for negative, non-numeric, blank, and null (documented choice)', () => {
-    expect(parseCapacityTons(-1)).toBeNull();
-    expect(parseCapacityTons('abc')).toBeNull();
-    expect(parseCapacityTons('')).toBeNull();
-    expect(parseCapacityTons(null)).toBeNull();
-    expect(parseCapacityTons(undefined)).toBeNull();
   });
 });
 

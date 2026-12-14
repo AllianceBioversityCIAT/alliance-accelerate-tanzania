@@ -44,7 +44,6 @@ export interface SeedActor {
   region: CanonicalRegion;
   district: string | null;
   traderType: TraderType;
-  capacityTons: number;
   gpsLatitude: number;
   gpsLongitude: number;
   /** PII — intentionally null in seed data (DD-4: no real PII). */
@@ -53,6 +52,14 @@ export interface SeedActor {
   email: null;
   consentStatus: SeedConsentStatus;
   crops: CropSlug[];
+  /**
+   * Optional organisational website, already in canonical stored form
+   * (`toStoredWebsite`, `common/website.ts`) so the runner writes it verbatim.
+   * Two GRANTED actors carry one and the rest none, so the local stack shows both
+   * states (`enhancement/pabra-display-changes` design §2, Seeds). Reserved
+   * example domains only: no real organisation's site.
+   */
+  website?: string | null;
 }
 
 /**
@@ -85,9 +92,9 @@ const GRANTED_ACTORS: SeedActor[] = [
     region: 'Arusha',
     district: 'Arusha Urban',
     traderType: 'seed_company',
-    capacityTons: 1850.0,
     gpsLatitude: -3.3869,
     gpsLongitude: 36.683,
+    website: 'https://meru-agro-seeds.example.org/',
     phone: null,
     email: null,
     consentStatus: 'GRANTED',
@@ -99,9 +106,9 @@ const GRANTED_ACTORS: SeedActor[] = [
     region: 'Morogoro',
     district: 'Morogoro Urban',
     traderType: 'seed_company',
-    capacityTons: 3200.0,
     gpsLatitude: -6.821,
     gpsLongitude: 37.6611,
+    website: 'https://tanseed.example.com/',
     phone: null,
     email: null,
     consentStatus: 'GRANTED',
@@ -113,7 +120,6 @@ const GRANTED_ACTORS: SeedActor[] = [
     region: 'Mbeya',
     district: 'Mbeya Rural',
     traderType: 'cooperative',
-    capacityTons: 980.5,
     gpsLatitude: -8.9094,
     gpsLongitude: 33.4607,
     phone: null,
@@ -127,7 +133,6 @@ const GRANTED_ACTORS: SeedActor[] = [
     region: 'Mwanza',
     district: 'Nyamagana',
     traderType: 'seed_company',
-    capacityTons: 1420.0,
     gpsLatitude: -2.5164,
     gpsLongitude: 32.9175,
     phone: null,
@@ -141,7 +146,6 @@ const GRANTED_ACTORS: SeedActor[] = [
     region: 'Dar es Salaam',
     district: 'Ilala',
     traderType: 'ngo',
-    capacityTons: 450.0,
     gpsLatitude: -6.7924,
     gpsLongitude: 39.2083,
     phone: null,
@@ -155,7 +159,6 @@ const GRANTED_ACTORS: SeedActor[] = [
     region: 'Mtwara',
     district: 'Mtwara Urban',
     traderType: 'cooperative',
-    capacityTons: 1675.25,
     gpsLatitude: -10.2692,
     gpsLongitude: 40.1828,
     phone: null,
@@ -169,7 +172,6 @@ const GRANTED_ACTORS: SeedActor[] = [
     region: 'Dodoma',
     district: 'Dodoma Urban',
     traderType: 'offtaker',
-    capacityTons: 2750.0,
     gpsLatitude: -6.163,
     gpsLongitude: 35.7516,
     phone: null,
@@ -183,7 +185,6 @@ const GRANTED_ACTORS: SeedActor[] = [
     region: 'Iringa',
     district: 'Iringa Urban',
     traderType: 'research_institute',
-    capacityTons: 120.0,
     gpsLatitude: -7.7669,
     gpsLongitude: 35.6997,
     phone: null,
@@ -197,7 +198,6 @@ const GRANTED_ACTORS: SeedActor[] = [
     region: 'Mwanza',
     district: 'Ilemela',
     traderType: 'informal_trader',
-    capacityTons: 85.5,
     gpsLatitude: -2.4669,
     gpsLongitude: 32.9,
     phone: null,
@@ -211,7 +211,6 @@ const GRANTED_ACTORS: SeedActor[] = [
     region: 'Morogoro',
     district: 'Kilosa',
     traderType: 'offtaker',
-    capacityTons: 1900.0,
     gpsLatitude: -6.8362,
     gpsLongitude: 36.9889,
     phone: null,
@@ -225,7 +224,6 @@ const GRANTED_ACTORS: SeedActor[] = [
     region: 'Mbeya',
     district: 'Mbeya Urban',
     traderType: 'cooperative',
-    capacityTons: 740.0,
     gpsLatitude: -8.914,
     gpsLongitude: 33.45,
     phone: null,
@@ -239,7 +237,6 @@ const GRANTED_ACTORS: SeedActor[] = [
     region: 'Arusha',
     district: 'Meru',
     traderType: 'ngo',
-    capacityTons: 310.0,
     gpsLatitude: -3.35,
     gpsLongitude: 36.85,
     phone: null,
@@ -261,7 +258,6 @@ const NON_PUBLIC_ACTORS: SeedActor[] = [
     region: 'Kigoma',
     district: 'Kigoma Urban',
     traderType: 'informal_trader',
-    capacityTons: 60.0,
     gpsLatitude: -4.8769,
     gpsLongitude: 29.6267,
     phone: null,
@@ -275,7 +271,6 @@ const NON_PUBLIC_ACTORS: SeedActor[] = [
     region: 'Tanga',
     district: 'Tanga City',
     traderType: 'seed_company',
-    capacityTons: 1100.0,
     gpsLatitude: -5.0689,
     gpsLongitude: 39.0988,
     phone: null,

@@ -50,7 +50,6 @@ export function validActorInput(
     traderType: 'seed_company',
     sex: 'F',
     contactPerson: 'Neema Shirima',
-    capacityTons: 1250.5,
     phone: '+255700000000',
     email: 'contact@mbeyaseed.co.tz',
     gpsLatitude: -8.9094,

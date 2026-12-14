@@ -51,3 +51,18 @@ export const OSM_TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
 /** Required OSM attribution string (OpenStreetMap usage policy). */
 export const OSM_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+/**
+ * Closest zoom the PUBLIC map's view may reach (enhancement/approximate-public-gps
+ * FR-3, JD-10). Public points are cell centres, not locations: at zoom 12+ a
+ * pin would appear to mark a particular building. This is the *view's* limit;
+ * the OSM tile layer keeps its own `maxZoom: 18` (the tile server's limit).
+ * The admin coordinate picker is not a public read and keeps its own zoom.
+ */
+export const PUBLIC_MAP_MAX_ZOOM = 11;
+
+/** Zoom level used when flying to a single actor. Must not exceed PUBLIC_MAP_MAX_ZOOM. */
+export const ACTOR_ZOOM = 11;
+
+/** Closest zoom the fit-to-actors view will pick (a lone actor must not zoom in close). */
+export const FIT_MAX_ZOOM = 10;

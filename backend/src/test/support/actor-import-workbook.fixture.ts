@@ -46,7 +46,6 @@ export function validRow(overrides: CellMap = {}): CellMap {
     country: 'TZ',
     region: 'Arusha',
     contactPerson: 'Jane Mwangi',
-    capacityTons: 10,
     phone: '0700000002',
     email: 'actor@example.org',
     cropSorghum: 'YES',

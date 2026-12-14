@@ -26,7 +26,7 @@
  */
 
 import React, { Suspense } from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import ProfileView from './ProfileView';
 import type { PublicActorDetail } from '@/lib/api/actors';
 import { ACTOR_FULL, ACTOR_SPARSE } from './__fixtures__/actor';
@@ -120,10 +120,17 @@ describe('ProfileView', () => {
       expect(screen.getByRole('heading', { name: 'Location', level: 2 })).toBeInTheDocument();
     });
 
-    it('renders GPS coordinates as text when present', () => {
+    it('renders no coordinate text although the actor carries a non-null gps', () => {
+      // ACTOR_FULL has gps { lat: -6.17, long: 35.74 } — the absence is not a null-gps artefact.
+      expect(ACTOR_FULL.gps).not.toBeNull();
       renderProfile();
-      // formatGps(-6.17, 35.74) → '6.1700° S, 35.7400° E'
-      expect(screen.getByText('6.1700° S, 35.7400° E')).toBeInTheDocument();
+      expect(screen.queryByText(/Coordinates/i)).not.toBeInTheDocument();
+      expect(document.body.textContent).not.toMatch(/°/);
+      // The rest of the Location section still renders (2.1 BUT).
+      expect(screen.getByText('Country')).toBeInTheDocument();
+      expect(screen.getByText('Region')).toBeInTheDocument();
+      expect(screen.getByText('District')).toBeInTheDocument();
+      expect(screen.getAllByText(/Dodoma Urban/).length).toBeGreaterThanOrEqual(1);
     });
 
     it('renders the Market Activity section heading', () => {
@@ -138,14 +145,11 @@ describe('ProfileView', () => {
       expect(screen.queryByText('Groundnut')).not.toBeInTheDocument();
     });
 
-    it('renders the Operational Capacity section heading', () => {
+    it('renders no Operational Capacity section and no capacity text (FR-5)', () => {
       renderProfile();
-      expect(screen.getByRole('heading', { name: 'Operational Capacity', level: 2 })).toBeInTheDocument();
-    });
-
-    it('renders capacity with unit when capacityTons is set', () => {
-      renderProfile();
-      expect(screen.getByText(/500/)).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Operational Capacity' })).not.toBeInTheDocument();
+      expect(screen.queryAllByText(/capacity/i)).toHaveLength(0);
+      expect(screen.queryAllByText(/metric tonnes/i)).toHaveLength(0);
     });
 
     it('renders the Contact section heading (ProfileContact replaces the locked panel, FR-6)', () => {
@@ -167,21 +171,14 @@ describe('ProfileView', () => {
 
     it('renders "—" when district is null', () => {
       renderProfile();
-      // ProfileLocation renders "—" for null district; ProfileCapacity also
-      // renders "—" for null capacity — use getAllBy since both may appear
+      // ProfileLocation renders "—" for null district; other empty rows
+      // (ProfileContact) render it too — use getAllBy since several may appear
       expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(1);
     });
 
     it('renders the single crop chip', () => {
       renderProfile();
       expect(screen.getByText('Groundnut')).toBeInTheDocument();
-    });
-
-    it('renders "—" capacity when capacityTons is null', () => {
-      renderProfile();
-      // ProfileCapacity renders "—" for null capacityTons (distinct from district em-dash)
-      const dashes = screen.getAllByText('—');
-      expect(dashes.length).toBeGreaterThanOrEqual(1);
     });
 
     it('does not render GPS coordinates when gps is null', () => {
@@ -268,9 +265,9 @@ describe('ProfileView', () => {
       expect(screen.getByText(ACTOR_FULL.phone!)).toBeInTheDocument();
       expect(screen.getByText(ACTOR_FULL.email!)).toBeInTheDocument();
       expect(screen.getByText(ACTOR_FULL.marketLocation!)).toBeInTheDocument();
-      // Profile section fields (sex, otherCrops) — list-set members, not
+      // Profile section field (sex) — a list-set member, not
       // CONTACT_BLOCK_FIELDS, but every published field's label MUST always
-      // render its value too (FR-6).
+      // render its value too (FR-6). Other crops moved to Market Activity (FR-4).
       expect(screen.getByText(ACTOR_FULL.sex!)).toBeInTheDocument();
       expect(screen.getByText(ACTOR_FULL.otherCrops!)).toBeInTheDocument();
     });
@@ -282,11 +279,12 @@ describe('ProfileView', () => {
       renderProfile();
 
       // Every label still renders — a hidden row would fail these first.
-      // Includes the two Profile-section rows (Sex, Other Crops): they are
-      // NOT CONTACT_BLOCK_FIELDS, but FR-6's "every published field's label
-      // MUST always render" binds them too — and they are the two fields
-      // also published on the list path, the likeliest to be "tidied" away.
-      const labels = ['Contact Person', 'Position', 'Phone', 'Email', 'Market Location', 'Sex', 'Other Crops'];
+      // Includes the Profile-section row (Sex): it is NOT a
+      // CONTACT_BLOCK_FIELDS member, but FR-6's "every published field's label
+      // MUST always render" binds it too — it is also published on the list
+      // path, so the likeliest to be "tidied" away. (Other crops left this
+      // section for Market Activity, FR-4: covered by the FR-4 block below.)
+      const labels = ['Contact Person', 'Position', 'Phone', 'Email', 'Market Location', 'Sex'];
       for (const label of labels) {
         const labelEl = screen.getByText(label);
         expect(labelEl).toBeInTheDocument();
@@ -294,6 +292,107 @@ describe('ProfileView', () => {
         // (FR-6: "it must NOT hide a row whose value is absent").
         expect(labelEl.closest('div')).toHaveTextContent('—');
       }
+    });
+  });
+
+  // ── (g) Other crops under the main crops (FR-4, Scenarios 4.1–4.4) ────────
+
+  describe('Other crops in Market Activity (FR-4)', () => {
+    function marketRegion() {
+      // Assert the region exists first: a red from an unmatched query would
+      // not be a red on the behaviour.
+      const region = screen.getByRole('region', { name: 'Market Activity' });
+      expect(region).toBeInTheDocument();
+      return region;
+    }
+
+    it('4.1 renders the other crops line after the last chip, inside Market Activity', () => {
+      useSearchParams.mockReturnValue({ get: () => 'actor-full' });
+      useActor.mockReturnValue({ data: ACTOR_FULL, loading: false, error: false });
+      renderProfile();
+
+      const region = marketRegion();
+      const chips = within(region).getByLabelText('Crops');
+      const line = within(region).getByText(/Other crops/);
+      expect(within(region).getByText(ACTOR_FULL.otherCrops!)).toBeInTheDocument();
+      expect(
+        chips.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        chips.lastElementChild!.compareDocumentPosition(line) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('4.2 shows no other crops line when the actor has none, BUT the chips still show', () => {
+      // ACTOR_SPARSE as-is: crops ['groundnut'], otherCrops null.
+      expect(ACTOR_SPARSE.crops).toEqual(['groundnut']);
+      expect(ACTOR_SPARSE.otherCrops).toBeNull();
+      useSearchParams.mockReturnValue({ get: () => 'actor-sparse' });
+      useActor.mockReturnValue({ data: ACTOR_SPARSE, loading: false, error: false });
+      renderProfile();
+
+      const region = marketRegion();
+      // BUT clause: the Crops chip group exists and carries the chip.
+      const chips = within(region).getByLabelText('Crops');
+      expect(within(chips).getByText('Groundnut')).toBeInTheDocument();
+      // No line at all: neither the label nor an em-dash placeholder.
+      expect(within(region).queryByText(/Other crops/i)).not.toBeInTheDocument();
+      expect(within(region).queryByText('—')).not.toBeInTheDocument();
+      expect(within(region).queryByText('No crops listed.')).not.toBeInTheDocument();
+    });
+
+    it('4.2 treats whitespace-only other crops as none, chips still show', () => {
+      useSearchParams.mockReturnValue({ get: () => 'x' });
+      useActor.mockReturnValue({
+        data: { ...ACTOR_SPARSE, otherCrops: '   ' },
+        loading: false,
+        error: false,
+      });
+      renderProfile();
+
+      const region = marketRegion();
+      expect(
+        within(within(region).getByLabelText('Crops')).getByText('Groundnut'),
+      ).toBeInTheDocument();
+      expect(within(region).queryByText(/Other crops/i)).not.toBeInTheDocument();
+    });
+
+    it('5.3 shows "No crops listed." only when there are neither chips nor other crops', () => {
+      useSearchParams.mockReturnValue({ get: () => 'x' });
+      useActor.mockReturnValue({
+        data: { ...ACTOR_SPARSE, crops: [], otherCrops: null },
+        loading: false,
+        error: false,
+      });
+      renderProfile();
+
+      const region = marketRegion();
+      expect(within(region).getByText('No crops listed.')).toBeInTheDocument();
+      expect(within(region).queryByLabelText('Crops')).not.toBeInTheDocument();
+      expect(within(region).queryByText(/Other crops/i)).not.toBeInTheDocument();
+    });
+
+    it('4.3 renders only other crops, without "No crops listed."', () => {
+      useSearchParams.mockReturnValue({ get: () => 'x' });
+      useActor.mockReturnValue({
+        data: { ...ACTOR_SPARSE, crops: [], otherCrops: 'Sesame, Sunflower' },
+        loading: false,
+        error: false,
+      });
+      renderProfile();
+
+      const region = marketRegion();
+      expect(within(region).getByText('Sesame, Sunflower')).toBeInTheDocument();
+      expect(within(region).queryByText('No crops listed.')).not.toBeInTheDocument();
+    });
+
+    it('4.4 "Other crops" appears exactly once on the full profile', () => {
+      useSearchParams.mockReturnValue({ get: () => 'actor-full' });
+      useActor.mockReturnValue({ data: ACTOR_FULL, loading: false, error: false });
+      renderProfile();
+
+      expect(screen.getAllByText(/other crops/i)).toHaveLength(1);
     });
   });
 

@@ -48,7 +48,6 @@ function fixtureActor(overrides: Partial<Record<string, unknown>> = {}) {
     phone: '+255700000000',
     email: 'director@example.com',
     technicalSupport: 'Needs cold storage',
-    capacityTons: 1850,
     gpsLatitude: -3.3869,
     gpsLongitude: 36.683,
     gpsAltitude: 1400,
@@ -75,18 +74,15 @@ function fixtureActor(overrides: Partial<Record<string, unknown>> = {}) {
 const FORBIDDEN_KEYS = [...NEVER_PUBLIC_FIELDS];
 
 
-/** WHERE for region=Arusha, role=seed_company, crop=sorghum: role matches the main type OR an additional one. */
+/**
+ * WHERE for region=Arusha, role=seed_company, crop=sorghum: the public role
+ * matches the MAIN type only (`pabra-display-changes` FR-3 3.2) — an additional
+ * type is admin-only data and never narrows or widens a public read.
+ */
 const FILTERED_WHERE = {
         consentStatus: ConsentStatus.GRANTED,
         region: 'Arusha',
-        AND: [
-          {
-            OR: [
-              { traderType: 'seed_company' },
-              { additionalTypes: { some: { traderType: 'seed_company' } } },
-            ],
-          },
-        ],
+        AND: [{ traderType: 'seed_company' }],
         crops: { some: { crop: { name: 'sorghum' } } },
 };
 
@@ -141,6 +137,28 @@ describe('ActorsService (mocked Prisma)', () => {
 
       const where = prisma.actor.findMany.mock.calls[0][0].where;
       expect(where).toMatchObject(FILTERED_WHERE);
+    });
+
+    // `pabra-display-changes` FR-3 Scenario 3.2 — the public role filter reads
+    // the MAIN type only. The fixture actor is a `seed_company` that ALSO holds
+    // `ngo` as an additional type (the case that tells main-only from
+    // main-or-additional apart); the query asks for `ngo`. The WHERE must be
+    // exactly the main-type equality, with no OR and no relation clause, so
+    // that actor is not matched. The HTTP-level proof (the actor is really not
+    // returned, and `seed_company` still returns it) is in `pii-boundary.spec.ts`.
+    it('R4 public role filter is main type only — an additional type never matches (3.2)', async () => {
+      const dualRole = fixtureActor({ additionalTypes: [{ traderType: 'ngo' }] });
+      prisma.actor.findMany.mockResolvedValue([dualRole]);
+      prisma.actor.count.mockResolvedValue(1);
+
+      await service.findPublic({ role: 'ngo' } as ListQueryDto);
+
+      const where = prisma.actor.findMany.mock.calls[0][0].where;
+      expect(where.AND).toEqual([{ traderType: 'ngo' }]);
+      // Neither the OR shape nor the relation may appear anywhere in the WHERE.
+      expect(JSON.stringify(where)).not.toContain('additionalTypes');
+      // The count pins the SAME set, so `total` cannot disagree with `data`.
+      expect(prisma.actor.count.mock.calls[0][0].where).toEqual(where);
     });
 
     it('translates the country filter into an equality WHERE alongside the region', async () => {
@@ -285,7 +303,9 @@ describe('ActorsService (mocked Prisma)', () => {
       await service.findPublic({} as ListQueryDto);
 
       const include = prisma.actor.findMany.mock.calls[0][0].include;
-      expect(include).toEqual({ crops: { include: { crop: true } }, additionalTypes: true });
+      // Nothing public reads the additional-types relation any more (FR-3 3.1),
+      // so neither public read loads it.
+      expect(include).toEqual({ crops: { include: { crop: true } } });
     });
 
     it('maps page/pageSize to skip/take and echoes them with total', async () => {
@@ -336,14 +356,15 @@ describe('ActorsService (mocked Prisma)', () => {
       for (const key of FORBIDDEN_KEYS) {
         expect(item).not.toHaveProperty(key);
       }
-      // Public projection is intact: crops mapped to names, GRANTED gps present.
+      // Public projection is intact: crops mapped to names, GRANTED gps present
+      // as the centre of its cell (stored -3.3869, 36.683 never reaches the list).
       expect(item).toMatchObject({
         id: 'actor-1',
         traderName: 'Meru Agro-Processing & Seeds',
         region: 'Arusha',
         traderType: 'seed_company',
         crops: ['sorghum', 'common_bean'],
-        gps: { lat: -3.3869, long: 36.683 },
+        gps: { lat: -3.35, long: 36.65 },
       });
     });
 
@@ -357,6 +378,20 @@ describe('ActorsService (mocked Prisma)', () => {
       for (const key of CONTACT_BLOCK_FIELDS) {
         expect(item).not.toHaveProperty(key);
       }
+    });
+
+    // FR-3 Scenario 3.1 — a row that DOES carry additional types (as a Prisma
+    // read with the relation loaded would) still leaves no trace in the item.
+    it('R4 returns a dual-role actor without additionalTraderTypes, by key and by value (3.1)', async () => {
+      prisma.actor.findMany.mockResolvedValue([
+        fixtureActor({ additionalTypes: [{ traderType: 'qds_producer' }] }),
+      ]);
+      prisma.actor.count.mockResolvedValue(1);
+
+      const res = await service.findPublic({} as ListQueryDto);
+
+      expect(res.data[0]).not.toHaveProperty('additionalTraderTypes');
+      expect(JSON.stringify(res.data[0])).not.toContain('qds_producer');
     });
   });
 
@@ -378,7 +413,8 @@ describe('ActorsService (mocked Prisma)', () => {
       for (const key of FORBIDDEN_KEYS) {
         expect(actor).not.toHaveProperty(key);
       }
-      expect(actor).toMatchObject({ id: 'actor-1', gps: { lat: -3.3869, long: 36.683 } });
+      // Cell centre of the stored (-3.3869, 36.683) — never the stored point.
+      expect(actor).toMatchObject({ id: 'actor-1', gps: { lat: -3.35, long: 36.65 } });
     });
 
     it('carries the FULL contact block by value for a GRANTED id (FR-1)', async () => {
@@ -395,6 +431,22 @@ describe('ActorsService (mocked Prisma)', () => {
         phone: '+255700000000',
         email: 'director@example.com',
         marketLocation: 'Arusha Central Market',
+      });
+    });
+
+    // FR-3 Scenario 3.1 on the detail read, and the include it issues.
+    it('R4 returns a dual-role actor without additionalTraderTypes and does not load the relation (3.1)', async () => {
+      prisma.actor.findUnique.mockResolvedValue(
+        fixtureActor({ additionalTypes: [{ traderType: 'qds_producer' }] }),
+      );
+
+      const actor = await service.findOnePublic('actor-1');
+
+      expect(actor).not.toBeNull();
+      expect(actor).not.toHaveProperty('additionalTraderTypes');
+      expect(JSON.stringify(actor)).not.toContain('qds_producer');
+      expect(prisma.actor.findUnique.mock.calls[0][0].include).toEqual({
+        crops: { include: { crop: true } },
       });
     });
 

@@ -168,6 +168,7 @@ function buildPayloadRows(detail: AdminRegistrationDetail): PayloadFieldRow[] {
     { key: 'position', label: 'Position', value: formatValue(payload.position) },
     { key: 'district', label: 'District', value: formatValue(payload.district) },
     { key: 'marketLocation', label: 'Market location', value: formatValue(payload.marketLocation) },
+    { key: 'website', label: 'Website', value: formatValue(payload.website) },
     { key: 'sex', label: 'Sex', value: formatValue(payload.sex) },
     { key: 'country', label: 'Country', value: formatValue(countryName(payload.country) || null) },
     { key: 'region', label: 'Region', value: formatValue(payload.region) },
@@ -177,7 +178,6 @@ function buildPayloadRows(detail: AdminRegistrationDetail): PayloadFieldRow[] {
       value: payload.crops.length > 0 ? payload.crops.map(cropLabel).join(', ') : '—',
     },
     { key: 'otherCrops', label: 'Other crops', value: formatValue(payload.otherCrops) },
-    { key: 'capacityTons', label: 'Capacity (tons)', value: formatValue(payload.capacityTons) },
     { key: 'phone', label: 'Phone', value: formatValue(payload.phone) },
     // Not a payload field (Registration.submitterEmail) but part of what
     // was submitted, and it IS published (FR-12's projection table:

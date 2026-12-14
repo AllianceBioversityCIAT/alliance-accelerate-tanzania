@@ -283,9 +283,24 @@ describe('ConsentPublicService', () => {
 
       expect(harness.actor.findUnique).toHaveBeenCalledWith({
         where: { id: CONSENT_ACTOR_ID },
-        include: { crops: { include: { crop: true } }, additionalTypes: true },
+        include: { crops: { include: { crop: true } } },
       });
       expect(result.record.crops).toEqual(['sorghum', 'groundnut']);
+    });
+
+    // `pabra-display-changes` FR-3 Scenario 3.1 — the preview shows what
+    // accepting would publish, and additional types are never published.
+    it('R4 the preview carries no additionalTraderTypes even for an actor that holds some (3.1)', async () => {
+      const token = consentTokenFor('no-additional-types');
+      const harness = buildConsentPublicHarness(
+        [consentActorFixture({ additionalTypes: [{ traderType: 'qds_producer' }] })],
+        [consentRowFixture(token)],
+      );
+
+      const result = await makeService(harness).view(token);
+
+      expect(result.record).not.toHaveProperty('additionalTraderTypes');
+      expect(JSON.stringify(result.record)).not.toContain('qds_producer');
     });
   });
 });

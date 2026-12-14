@@ -4,10 +4,9 @@
 //
 // Displays (per FR-1, design.md §5):
 //   • Actor name (traderName) — accessible heading
-//   • RoleBadge (role label + color swatch)
+//   • RoleBadge (main type label + color swatch), then the website link when present
 //   • Region · District (district optional — never shows null/undefined)
 //   • Crop chips — token-colored, one per crops[] slug (reuses ActorPopup approach)
-//   • Capacity (capacityTons + " t"; shown as "—" when null/undefined)
 //   • Links to /profile?id=<actor.id> via Next <Link> (FR-1, FR-7)
 //
 // PII contract (NFR-1): PublicActor carries no phone/email fields.
@@ -19,6 +18,7 @@ import type { PublicActor } from '@/lib/api/actors';
 import { formatLocation } from '@/lib/content/countries';
 import { CROPS } from '@/lib/content/crops';
 import { RoleBadges } from '@/components/map/RoleBadge';
+import WebsiteLink from '@/components/common/WebsiteLink';
 
 // ── Crop chip helper (mirrors ActorPopup.tsx) ─────────────────────────────────
 
@@ -57,7 +57,7 @@ export interface ActorCardProps {
  * Keyboard-focusable via <Link>; focus ring uses focus-visible:ring-primary (NFR-3).
  */
 export default function ActorCard({ actor }: ActorCardProps) {
-  const { id, traderName, region, country, district, traderType, capacityTons, crops } = actor;
+  const { id, traderName, region, country, district, traderType, crops } = actor;
 
   // Resolve crop content entries from the actor's crop slugs (mirrors ActorPopup.tsx).
   const cropEntries = crops
@@ -82,8 +82,10 @@ export default function ActorCard({ actor }: ActorCardProps) {
       </h2>
 
       {/* ── Role badge ────────────────────────────────────────────────────── */}
-      <div className="mb-2">
-        <RoleBadges traderType={traderType} additionalTraderTypes={actor.additionalTraderTypes} />
+      {/* Main type, then the website below it (nothing when there is none). */}
+      <div className="mb-2 flex flex-col items-start gap-1 text-xs">
+        <RoleBadges traderType={traderType} />
+        <WebsiteLink website={actor.website} />
       </div>
 
       {/* ── Region · District ─────────────────────────────────────────────── */}
@@ -107,18 +109,12 @@ export default function ActorCard({ actor }: ActorCardProps) {
         </div>
       )}
 
-      {/* ── Capacity ──────────────────────────────────────────────────────── */}
-      <p className="mb-4 text-xs text-muted">
-        <span className="font-medium text-fg">Capacity:</span>{' '}
-        {capacityTons != null ? `${capacityTons} t` : '—'}
-      </p>
-
       {/* ── View Profile link → /profile?id=<id> ─────────────────────────── */}
       {/*
         mt-auto: pushes the link to the card bottom so cards in the same row
         have a consistent bottom-aligned CTA regardless of content height.
       */}
-      <div className="mt-auto">
+      <div className="mt-auto pt-2">
         <Link
           href={`/profile?id=${id}`}
           className="inline-block rounded-sm bg-primary px-3 py-1 text-xs font-medium text-primary-fg transition-colors hover:bg-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"

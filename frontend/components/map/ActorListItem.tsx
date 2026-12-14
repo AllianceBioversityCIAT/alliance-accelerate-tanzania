@@ -15,6 +15,7 @@
 
 import type { PublicActor } from '@/lib/api/actors';
 import { formatLocation } from '@/lib/content/countries';
+import WebsiteLink from '@/components/common/WebsiteLink';
 import { RoleBadges } from './RoleBadge';
 
 // ── Props ─────────────────────────────────────────────────────────────────────
@@ -31,11 +32,11 @@ export interface ActorListItemProps {
 
 /**
  * Single actor row inside ActorList.
- * Renders: traderName, RoleBadge, region · district, capacity, list-only hint
- * when gps is null. Token-driven; no PII (PublicActor has none).
+ * Renders: traderName, main-type RoleBadge, region · district,
+ * list-only hint when gps is null, and (outside the button) the website link. Token-driven; no PII (PublicActor has none).
  */
 export default function ActorListItem({ actor, selected, onSelect }: ActorListItemProps) {
-  const { id, traderName, region, country, district, traderType, gps, capacityTons } = actor;
+  const { id, traderName, region, country, district, traderType, gps } = actor;
 
   const place = formatLocation(region, country);
   const location = district ? `${place} · ${district}` : place;
@@ -67,17 +68,10 @@ export default function ActorListItem({ actor, selected, onSelect }: ActorListIt
         </span>
 
         {/* ── Role badge ────────────────────────────────────────────────────── */}
-        <RoleBadges traderType={traderType} additionalTraderTypes={actor.additionalTraderTypes} />
+        <RoleBadges traderType={traderType} />
 
         {/* ── Location ─────────────────────────────────────────────────────── */}
         <span className="text-xs text-muted">{location}</span>
-
-        {/* ── Capacity (when available) ─────────────────────────────────────── */}
-        {capacityTons != null && (
-          <span className="text-xs text-muted">
-            Capacity: {capacityTons} t
-          </span>
-        )}
 
         {/* ── List-only hint for actors without GPS (FR-2) ─────────────────── */}
         {gps == null && (
@@ -91,6 +85,17 @@ export default function ActorListItem({ actor, selected, onSelect }: ActorListIt
           </span>
         )}
       </button>
+
+      {/*
+        Website — a SIBLING of the button, not a child: an <a> inside a <button>
+        is nested interactive content (invalid HTML, axe `nested-interactive`),
+        and the link must not trigger onSelect. `empty:hidden` drops the
+        padding when WebsiteLink renders nothing (no website / unsafe scheme),
+        so an actor without a website leaves no gap (FR-2 2.4).
+      */}
+      <div className="px-3 pb-2 text-xs empty:hidden">
+        <WebsiteLink website={actor.website} />
+      </div>
     </li>
   );
 }
