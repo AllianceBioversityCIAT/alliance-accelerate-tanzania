@@ -1,5 +1,6 @@
 import { RegistrationStatus } from '@prisma/client';
 import { DuplicateCandidate } from '../duplicate-detection.service';
+import { retiredCapacity } from '../../test/support/retired-capacity';
 import {
   AdminRegistrationSourceRow,
   toAdminRegistrationDetail,
@@ -23,13 +24,17 @@ function fixtureRow(
       position: 'Managing Director',
       district: 'Mbeya Urban',
       marketLocation: 'Mwanjelwa Market',
+      // pabra-display-changes FR-1 — the stored form from submission.
+      website: 'https://mbeya-seeds.example.org/',
       sex: 'F',
       region: 'Mbeya',
       gpsLatitude: -8.9094,
       gpsLongitude: 33.4607,
       crops: ['sorghum', 'groundnut'],
       otherCrops: 'Sunflower',
-      capacityTons: 120,
+      // FR-5 5.6 — a LEGACY payload still holding the retired capacity; the
+      // serializer's literal pick below must not echo it (toEqual is exact).
+      ...retiredCapacity(120),
       phone: '+255700000000',
     },
     createdAt: new Date('2026-03-01T08:00:00.000Z'),
@@ -61,6 +66,7 @@ describe('toAdminRegistrationDetail — FR-10 scenarios 1, 2', () => {
         position: 'Managing Director',
         district: 'Mbeya Urban',
         marketLocation: 'Mwanjelwa Market',
+        website: 'https://mbeya-seeds.example.org/',
         sex: 'F',
         country: 'TZ',
         region: 'Mbeya',
@@ -68,7 +74,6 @@ describe('toAdminRegistrationDetail — FR-10 scenarios 1, 2', () => {
         gpsLongitude: 33.4607,
         crops: ['sorghum', 'groundnut'],
         otherCrops: 'Sunflower',
-        capacityTons: 120,
         phone: '+255700000000',
       });
     });
@@ -108,9 +113,8 @@ describe('toAdminRegistrationDetail — FR-10 scenarios 1, 2', () => {
           contactPerson: 'Someone',
           region: 'Dodoma',
           crops: ['sorghum'],
-          capacityTons: 10,
           phone: '+255700000001',
-          // position, district, marketLocation, sex, gpsLatitude,
+          // position, district, marketLocation, website, sex, gpsLatitude,
           // gpsLongitude, otherCrops all omitted — optional in the DTO
         },
       });
@@ -120,6 +124,7 @@ describe('toAdminRegistrationDetail — FR-10 scenarios 1, 2', () => {
       expect(result.payload.position).toBeNull();
       expect(result.payload.district).toBeNull();
       expect(result.payload.marketLocation).toBeNull();
+      expect(result.payload.website).toBeNull();
       expect(result.payload.sex).toBeNull();
       expect(result.payload.gpsLatitude).toBeNull();
       expect(result.payload.gpsLongitude).toBeNull();

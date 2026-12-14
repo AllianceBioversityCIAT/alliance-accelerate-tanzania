@@ -122,6 +122,8 @@ export interface AdminRegistrationPayload {
   position: string | null;
   district: string | null;
   marketLocation: string | null;
+  /** Stored canonical form, or `null`; copied to `Actor.website` on approval. */
+  website: string | null;
   sex: string | null;
   country: string;
   region: string;
@@ -130,7 +132,6 @@ export interface AdminRegistrationPayload {
   crops: string[];
   /** Persisted to `Actor.otherCrops` on approval; published once consent is `GRANTED` (`actors/public-profile-disclosure` FR-4). */
   otherCrops: string | null;
-  capacityTons: number;
   phone: string;
 }
 

@@ -3,7 +3,7 @@
  *
  * Implements FR-9 as PURE, unit-testable LOGIC that maps the real source-file
  * row shape onto the Prisma `Actor` shape, reusing the T-3 normalizers
- * (`normalizeRegion`, `normalizeTraderType`, `normalizeSex`, `parseCapacityTons`,
+ * (`normalizeRegion`, `normalizeTraderType`, `normalizeSex`,
  * GPS guards). It dedupes on `traderId`, quarantines incomplete/ambiguous rows,
  * and defaults `consentStatus = 'UNKNOWN'` so real rows are NEVER public by
  * default (FR-9 / OQ-3).
@@ -35,7 +35,6 @@ import {
   normalizeRegion,
   normalizeSex,
   normalizeTraderType,
-  parseCapacityTons,
 } from '../common/normalize';
 import { formatPhoneFor } from '../common/geo/countries';
 
@@ -56,6 +55,10 @@ export interface RawSourceRow {
   Sex?: string | null;
   Position?: string | null;
   'Market location'?: string | null;
+  /**
+   * Retired (pabra-display-changes FR-5): a partner file may still carry this
+   * column, so it is tolerated, but it is never parsed, mapped or stored.
+   */
   'Capacity (volume in t)'?: string | number | null;
   'Technical support required'?: string | null;
   phone?: string | null;
@@ -85,7 +88,6 @@ export interface ActorImportInput {
   sex: 'M' | 'F' | 'Other' | null;
   position: string | null;
   marketLocation: string | null;
-  capacityTons: number | null;
   technicalSupport: string | null;
   /** PII — carried through but never public by default (consent UNKNOWN). */
   phone: string | null;
@@ -200,9 +202,6 @@ export class ImportService {
       sex: normalizeSex(raw.Sex),
       position: cleanString(raw.Position),
       marketLocation: cleanString(raw['Market location']),
-      capacityTons: parseCapacityTons(
-        raw['Capacity (volume in t)'] as string | number | null | undefined,
-      ),
       technicalSupport: cleanString(raw['Technical support required']),
       phone: phone && formatPhoneFor('TZ', phone),
       email: cleanString(raw.Email),

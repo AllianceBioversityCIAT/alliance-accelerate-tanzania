@@ -9,7 +9,7 @@
  *     out-of-band contact."
  *   - **A-80 (carried from T-13's review) — every submitted field's VALUE
  *     is asserted, not just 7 of 14.** `traderType`, `sex`, `region`,
- *     `crops`, `capacityTons` are now asserted alongside the original
+ *     `crops` are now asserted alongside the original
  *     seven, so a dropped row among ANY payload field would redden.
  *   - The submitted email (`Registration.submitterEmail`) renders in the
  *     table as a `<tr>` — asserted here only as a rendered row, not as
@@ -110,6 +110,7 @@ function buildDetail(overrides: Partial<AdminRegistrationDetail> = {}): AdminReg
       position: 'Operations Manager',
       district: 'Arusha Urban',
       marketLocation: 'Kilombero Market',
+      website: 'https://meru-agro.example',
       sex: 'female',
       region: 'Arusha',
       country: 'TZ',
@@ -117,7 +118,6 @@ function buildDetail(overrides: Partial<AdminRegistrationDetail> = {}): AdminReg
       gpsLongitude: 36.683,
       crops: ['sorghum', 'common_bean'],
       otherCrops: 'Sesame',
-      capacityTons: 12,
       phone: '+255700000000',
     },
     submitterEmail: 'jane.mushi@example.com',
@@ -173,6 +173,7 @@ describe('RegistrationDetailPanel', () => {
     expect(screen.getByText('Operations Manager')).toBeInTheDocument();
     expect(screen.getByText('Arusha Urban')).toBeInTheDocument();
     expect(screen.getByText('Kilombero Market')).toBeInTheDocument();
+    expect(screen.getByText('https://meru-agro.example')).toBeInTheDocument();
     expect(screen.getByText('Sesame')).toBeInTheDocument();
     expect(screen.getByText('+255700000000')).toBeInTheDocument();
 
@@ -180,7 +181,7 @@ describe('RegistrationDetailPanel', () => {
     expect(emailRow).not.toBeNull();
   });
 
-  it('A-80 — asserts the five previously-unasserted payload field VALUES (traderType, sex, region, crops, capacityTons)', () => {
+  it('A-80 — asserts the five previously-unasserted payload field VALUES (traderType, sex, region, crops)', () => {
     renderPanel();
 
     // traderType -> roleLabel('cooperative') -> 'Cooperative'
@@ -193,8 +194,15 @@ describe('RegistrationDetailPanel', () => {
     expect(screen.getByText('Tanzania')).toBeInTheDocument();
     // crops -> cropLabel(['sorghum','common_bean']).join(', ')
     expect(screen.getByText('Sorghum, Common Bean')).toBeInTheDocument();
-    // capacityTons
-    expect(screen.getByText('12')).toBeInTheDocument();
+  });
+
+  // FR-5 5.6: a registration submitted before capacity was retired still holds
+  // `capacityTons` in its payload. The review screen must show no capacity.
+  it('shows no capacity row for a legacy payload that still carries capacityTons (FR-5 5.6)', () => {
+    const base = buildDetail();
+    renderPanel({ payload: { ...base.payload, capacityTons: 12 } as typeof base.payload });
+    expect(screen.queryAllByText(/capacity/i)).toHaveLength(0);
+    expect(screen.queryByText('12')).not.toBeInTheDocument();
   });
 
   it('renders raw coordinates and a map link when GPS is present', () => {

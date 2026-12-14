@@ -23,7 +23,7 @@
 import type { PublicActorDetail } from '@/lib/api/actors';
 
 /**
- * Every optional field populated: district, capacity, two crops, GPS, the
+ * Every optional field populated: district, two crops, GPS, the
  * five-field contact block (FR-1 — disclosed on the detail read for a
  * `GRANTED` actor), and both profile fields (`sex`, `otherCrops`).
  *
@@ -38,8 +38,7 @@ export const ACTOR_FULL: PublicActorDetail = {
   country: 'TZ',
   district: 'Dodoma Urban',
   traderType: 'seed_company',
-  additionalTraderTypes: [],
-  capacityTons: 500,
+  website: null,
   crops: ['sorghum', 'common_bean'],
   gps: { lat: -6.17, long: 35.74 },
   sex: 'Female',
@@ -52,7 +51,7 @@ export const ACTOR_FULL: PublicActorDetail = {
 };
 
 /**
- * The mirror image: null district, null capacity, one crop, no GPS, and
+ * The mirror image: null district, one crop, no GPS, and
  * **every** disclosable field absent — the five contact-block members plus
  * `sex` and `otherCrops`.
  *
@@ -68,8 +67,7 @@ export const ACTOR_SPARSE: PublicActorDetail = {
   country: 'TZ',
   district: null,
   traderType: 'cooperative',
-  additionalTraderTypes: [],
-  capacityTons: null,
+  website: null,
   crops: ['groundnut'],
   gps: null,
   sex: null,

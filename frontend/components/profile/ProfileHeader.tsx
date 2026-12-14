@@ -4,6 +4,7 @@
 
 import type { PublicActor } from '@/lib/api/actors';
 import { RoleBadges } from '@/components/map/RoleBadge';
+import WebsiteLink from '@/components/common/WebsiteLink';
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 
@@ -17,7 +18,8 @@ export interface ProfileHeaderProps {
 /**
  * Renders the top section of the Actor Profile:
  *   • Actor name (traderName) as the page heading
- *   • Main type and other types as chips (RoleBadges, labelled layout)
+ *   • Main type as a chip (RoleBadges, labelled layout), with the actor's
+ *     website beside it when it has one — additional types are not public
  * Region and district are shown once, in the Location section below.
  *
  * PII contract: PublicActor carries no phone/email — this component MUST NOT
@@ -31,13 +33,10 @@ export default function ProfileHeader({ actor }: ProfileHeaderProps) {
         {actor.traderName}
       </h1>
 
-      {/* Role badge */}
-      <div>
-        <RoleBadges
-          traderType={actor.traderType}
-          additionalTraderTypes={actor.additionalTraderTypes}
-          layout="labelled"
-        />
+      {/* Role badge, then the website on the same row (wraps under it when narrow) */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <RoleBadges traderType={actor.traderType} layout="labelled" />
+        <WebsiteLink website={actor.website} />
       </div>
     </header>
   );

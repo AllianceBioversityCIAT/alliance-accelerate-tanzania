@@ -18,6 +18,7 @@ import {
   NEVER_PUBLIC_FIELDS,
 } from '../common/pii-consent.policy';
 import { createConsentRequestMock } from './support/consent-request.mock';
+import { mentionsRetiredCapacity, retiredCapacity } from './support/retired-capacity';
 
 /**
  * T-4 — End-to-end tests for Admin bulk actor operations (FR-1, FR-3, FR-4,
@@ -67,7 +68,8 @@ function fixtureActor(
     technicalSupport: 'Needs cold storage',
     phone: '+255700000000',
     email: 'director@example.com',
-    capacityTons: 1850,
+    // FR-5 — stored, never returned: the admin list read below asserts its absence (5.4).
+    ...retiredCapacity(120),
     gpsLatitude: -3.3869,
     gpsLongitude: 36.683,
     gpsAltitude: 1400,
@@ -526,6 +528,8 @@ describe('Admin actors e2e (HTTP + in-memory Prisma)', () => {
         gpsAltitude: 1400,
         gpsAccuracy: 5,
       });
+      // FR-5 5.4 — every ACTOR in this admin read holds a stored capacity; none is returned.
+      expect(mentionsRetiredCapacity(res.body)).toBe(false);
     });
 
     it('filters by consentStatus for Admin', async () => {

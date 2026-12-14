@@ -27,7 +27,6 @@ describe('Actor model shape (type-level, no DB)', () => {
       sex: 'F',
       position: 'Managing Director',
       marketLocation: 'Mwanjelwa Market',
-      capacityTons: new Prisma.Decimal('1250.50'),
       technicalSupport: 'Cleaning and grading equipment; storage advisory',
       phone: '+255700000000', // PII
       email: 'contact@mbeyaseed.co.tz', // PII
@@ -54,7 +53,6 @@ describe('Actor model shape (type-level, no DB)', () => {
     expect(input.email).toBe('contact@mbeyaseed.co.tz');
 
     // Decimal-typed columns serialize through Prisma.Decimal.
-    expect(input.capacityTons).toBeInstanceOf(Prisma.Decimal);
     expect((input.gpsLatitude as Prisma.Decimal).toString()).toBe('-8.9094');
 
     // Enum column defaults to UNKNOWN in the schema but accepts explicit values.

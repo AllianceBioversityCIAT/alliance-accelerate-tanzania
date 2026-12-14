@@ -1,6 +1,5 @@
 /**
- * Unit tests for the three T-8 discovery charts:
- *   - CapacityByCountryChart
+ * Unit tests for the two discovery charts:
  *   - CropDistributionChart
  *   - ActorTypeChart
  *
@@ -19,7 +18,6 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 
-import CapacityByCountryChart from './CapacityByCountryChart';
 import CropDistributionChart from './CropDistributionChart';
 import ActorTypeChart from './ActorTypeChart';
 
@@ -43,12 +41,6 @@ jest.mock('recharts', () => {
 // Fixtures
 // ---------------------------------------------------------------------------
 
-const REGION_DATA = [
-  { label: 'Dodoma',  value: 500 },
-  { label: 'Arusha',  value: 320 },
-  { label: 'Mwanza',  value: 180 },
-];
-
 const CROP_DATA = [
   { label: 'sorghum',     value: 42 },
   { label: 'common_bean', value: 31 },
@@ -63,68 +55,6 @@ const TYPE_DATA = [
   { label: 'research_institute', value: 3  },
   { label: 'informal_trader',    value: 2  },
 ];
-
-// ============================================================================
-// CapacityByCountryChart
-// ============================================================================
-
-describe('CapacityByCountryChart', () => {
-  describe('(a) title renders', () => {
-    it('renders the chart title', () => {
-      render(<CapacityByCountryChart data={REGION_DATA} />);
-      expect(screen.getByText('Capacity by country (t)')).toBeInTheDocument();
-    });
-  });
-
-  describe('(b) data-table contains correct labels and values', () => {
-    it('shows all region labels in the data table', () => {
-      render(<CapacityByCountryChart data={REGION_DATA} />);
-      expect(screen.getByText('Dodoma')).toBeInTheDocument();
-      expect(screen.getByText('Arusha')).toBeInTheDocument();
-      expect(screen.getByText('Mwanza')).toBeInTheDocument();
-    });
-
-    it('shows all capacity values in the data table', () => {
-      render(<CapacityByCountryChart data={REGION_DATA} />);
-      expect(screen.getByText('500')).toBeInTheDocument();
-      expect(screen.getByText('320')).toBeInTheDocument();
-      expect(screen.getByText('180')).toBeInTheDocument();
-    });
-
-    it('renders a <details> data-table element when data is non-empty', () => {
-      const { container } = render(<CapacityByCountryChart data={REGION_DATA} />);
-      expect(container.querySelector('details')).toBeInTheDocument();
-    });
-
-    it('renders one tbody row per data point', () => {
-      const { container } = render(<CapacityByCountryChart data={REGION_DATA} />);
-      const rows = container.querySelectorAll('tbody tr');
-      expect(rows).toHaveLength(REGION_DATA.length);
-    });
-  });
-
-  describe('(c) empty data → empty state', () => {
-    it('shows the ChartCard empty-state message', () => {
-      render(<CapacityByCountryChart data={[]} />);
-      expect(screen.getByText('No data for this filter')).toBeInTheDocument();
-    });
-
-    it('does not render a data table when data is empty', () => {
-      const { container } = render(<CapacityByCountryChart data={[]} />);
-      expect(container.querySelector('details')).not.toBeInTheDocument();
-    });
-  });
-
-  describe('(d) no throw', () => {
-    it('renders without throwing for populated data', () => {
-      expect(() => render(<CapacityByCountryChart data={REGION_DATA} />)).not.toThrow();
-    });
-
-    it('renders without throwing for empty data', () => {
-      expect(() => render(<CapacityByCountryChart data={[]} />)).not.toThrow();
-    });
-  });
-});
 
 // ============================================================================
 // CropDistributionChart
@@ -211,6 +141,11 @@ describe('ActorTypeChart', () => {
     it('renders the chart title', () => {
       render(<ActorTypeChart data={TYPE_DATA} />);
       expect(screen.getByText('Actors by type')).toBeInTheDocument();
+    });
+
+    it('renders no multi-type footnote (main type only is counted)', () => {
+      const { container } = render(<ActorTypeChart data={TYPE_DATA} />);
+      expect(container.textContent).not.toMatch(/several types|add up to more/i);
     });
   });
 

@@ -8,6 +8,7 @@
 
 import { ImportService, type RawSourceRow } from './import.service';
 import type { PrismaService } from '../prisma/prisma.service';
+import { RETIRED_CAPACITY_KEY } from '../test/support/retired-capacity';
 
 /**
  * Prisma stub: any property access yields a function that throws. If `mapRow` or
@@ -67,8 +68,9 @@ describe('ImportService', () => {
       expect(actor.region).toBe('Mbeya'); // 'mbeya' → canonical
       expect(actor.traderType).toBe('seed_company'); // 'Seed Company' → taxonomy
       expect(actor.sex).toBe('F'); // 'Female' → 'F'
+      // retired column (FR-5): the file still carries it, the mapped actor does not.
+      expect(actor).not.toHaveProperty(RETIRED_CAPACITY_KEY);
       // decimals parsed:
-      expect(actor.capacityTons).toBe(1250.5);
       expect(actor.gpsLatitude).toBe(-8.9094);
       expect(actor.gpsLongitude).toBe(33.4607);
       expect(actor.gpsAltitude).toBe(1700);

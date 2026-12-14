@@ -41,7 +41,6 @@ function validPayload(): Record<string, unknown> {
     gpsLongitude: 33.4607,
     crops: ['sorghum', 'common_bean'],
     otherCrops: 'Sesame trial plot',
-    capacityTons: 120,
     phone: '+255700000000',
   };
 }
@@ -130,6 +129,40 @@ describe('RegistrationCreateDto — crops (FR-2 scenario 2, C-13)', () => {
     );
     expect(details(error!).some((d) => d.field === 'payload.crops')).toBe(true);
   });
+});
+
+describe('RegistrationCreateDto — website (pabra-display-changes FR-1 Scenarios 1.2, 1.3, 1.6)', () => {
+  it('is optional: an omitted website stays omitted', async () => {
+    const { result, error } = await run(validBody());
+
+    expect(error).toBeUndefined();
+    expect(result!.payload.website).toBeUndefined();
+  });
+
+  it('normalizes a bare domain to the stored form inside the nested payload', async () => {
+    const { result, error } = await run(validBody({ payload: { website: 'Www.Seeds.Example.org' } }));
+
+    expect(error).toBeUndefined();
+    expect(result!.payload.website).toBe('https://www.seeds.example.org/');
+  });
+
+  it('turns an empty website into null', async () => {
+    const { result, error } = await run(validBody({ payload: { website: '  ' } }));
+
+    expect(error).toBeUndefined();
+    expect(result!.payload.website).toBeNull();
+  });
+
+  it.each<string>(['javascript:alert(1)@evil.com', 'data:text/html,x', 'ftp://x.org', '//evil.com'])(
+    'rejects %j with a details entry on payload.website',
+    async (website) => {
+      const { result, error } = await run(validBody({ payload: { website } }));
+
+      expect(result).toBeUndefined();
+      expect(error!.getStatus()).toBe(400);
+      expect(details(error!)).toEqual([{ field: 'payload.website', message: expect.any(String) }]);
+    },
+  );
 });
 
 describe('RegistrationCreateDto — additionalTraderTypes', () => {
@@ -270,12 +303,12 @@ describe('RegistrationCreateDto — no email in the payload (S-6)', () => {
 });
 
 describe('RegistrationCreateDto — field-level 400 shape (FR-2 scenario 2)', () => {
-  it('rejects a submission with a negative capacity, malformed email, and no crop with one details entry per field', async () => {
+  it('rejects a submission with a malformed email and no crop with one details entry per field', async () => {
     const { error } = await run({
       email: 'not-an-email',
       code: '123456',
       consent: { accepted: true, policyVersion: 'v2.1' },
-      payload: { ...validPayload(), capacityTons: -5, crops: [] },
+      payload: { ...validPayload(), crops: [] },
     });
 
     expect(error).toBeInstanceOf(BadRequestException);
@@ -283,7 +316,6 @@ describe('RegistrationCreateDto — field-level 400 shape (FR-2 scenario 2)', ()
     expect(body.statusCode).toBe(400);
     const fields = details(error!).map((d) => d.field);
     expect(fields).toContain('email');
-    expect(fields).toContain('payload.capacityTons');
     expect(fields).toContain('payload.crops');
   });
 

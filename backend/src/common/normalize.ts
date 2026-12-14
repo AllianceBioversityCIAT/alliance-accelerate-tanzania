@@ -305,39 +305,6 @@ export function normalizeSex(
 }
 
 /**
- * Coerce a raw `capacityTons` value to a non-negative number, or null.
- *
- * Choice (documented per task): this returns null for blank/null, for
- * non-numeric input, and for NEGATIVE values, rather than throwing. Rationale —
- * `normalize.*` is a pure data-cleaning layer shared by import (which quarantines
- * bad rows, not crashes) and the DTO (which separately rejects negatives via
- * `@Min(0)`, producing the 400). A negative capacity is treated as "no usable
- * value", so the cleaner yields null and the DTO is the gate that rejects an
- * explicitly-supplied bad number. Numeric strings ("1250.5") are accepted.
- */
-export function parseCapacityTons(
-  raw: string | number | null | undefined,
-): number | null {
-  if (raw == null) return null;
-
-  let n: number;
-  if (typeof raw === 'number') {
-    n = raw;
-  } else {
-    const trimmed = raw.trim();
-    // `Number('')` coerces to 0, so an empty/blank string must short-circuit to
-    // null ("no usable value") rather than become a spurious 0.
-    if (trimmed === '') return null;
-    n = Number(trimmed);
-  }
-
-  if (!Number.isFinite(n)) return null;
-  if (n < 0) return null;
-
-  return n;
-}
-
-/**
  * Tanzania E.164 country calling code (FR-5). Named per DD-5/NFR-4 so a
  * future country-code change (unlikely, but the point of a constant) is a
  * one-line edit rather than a scattered literal.

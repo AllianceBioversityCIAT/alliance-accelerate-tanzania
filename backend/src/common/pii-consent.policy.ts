@@ -78,9 +78,14 @@ export type PiiField = (typeof PII_ALLOWLIST)[number];
  *
  * {@link CONTACT_BLOCK_FIELDS} is a strict subset of this set — every
  * contact-block field is also disclosed on detail, but not every disclosed
- * field is in the contact block. `sex` and `otherCrops` are the two members
- * here that are NOT in the contact block: both also ship on the list path
- * (FR-7/A-1). Do not infer membership from UI adjacency or
+ * field is in the contact block. `sex`, `otherCrops` and `website` are the
+ * three members here that are NOT in the contact block: all three also ship on
+ * the list path (FR-7/A-1; `website` is `pabra-display-changes` FR-2, DD-2 —
+ * the actor's organisational site, not a person's contact detail, so it is
+ * deliberately NOT in the bulk-exposure boundary and NOT in
+ * {@link NEVER_PUBLIC_FIELDS}; publishing it rests on the v1.0 consent text's
+ * "any other information voluntarily provided" clause, DD-4, gate P-12). Do not
+ * infer membership from UI adjacency or
  * schema column order — see {@link CONTACT_BLOCK_FIELDS}'s doc for why that
  * inference is specifically wrong for `sex` and `marketLocation`.
  *
@@ -94,6 +99,7 @@ export const PUBLICLY_DISCLOSED_FIELDS = [
   'marketLocation',
   'contactPerson',
   'otherCrops',
+  'website',
 ] as const;
 
 export type PubliclyDisclosedField =
@@ -117,6 +123,10 @@ export type PubliclyDisclosedField =
  *   profile UI's "Contact" section and next to them in `schema.prisma`.
  *   Neither adjacency is membership (design.md §8) — `sex` ships on the list
  *   path.
+ * - `website` is **NOT** a member either (`pabra-display-changes` DD-2): the
+ *   map, the directory and the dashboard show it, and all three are built from
+ *   the list response. Adding it here would pull it off the list path, and the
+ *   contact-block key sweeps in `pii-boundary.spec.ts` would then fail on it.
  */
 export const CONTACT_BLOCK_FIELDS = [
   'contactPerson',
@@ -173,7 +183,7 @@ export type ContactBlockField = (typeof CONTACT_BLOCK_FIELDS)[number];
  * - {@link PUBLICLY_DISCLOSED_FIELDS} — a PRESENCE set, checked on the
  *   detail path only. It must NEVER be folded into an absence check: doing
  *   so would forbid `phone`/`email`/`position`/`marketLocation`/
- *   `contactPerson`/`otherCrops` on the very path FR-1 requires them
+ *   `contactPerson`/`otherCrops`/`website` on the very path FR-1 requires them
  *   present on.
  *
  * `pii-boundary.spec.ts` now (T-9) defines

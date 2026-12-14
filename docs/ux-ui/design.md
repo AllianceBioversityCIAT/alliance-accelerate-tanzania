@@ -26,7 +26,7 @@
 /map                      Seed Maps — interactive geospatial view + filters
 /dashboard                Discovery Dashboard — KPIs + filtered actor view; no download
                            (removed 2026-12-09, PABRA comment 2a).
-/register                 Public self-registration form (Identity · Location · Crops & capacity ·
+/register                 Public self-registration form (Identity · Location · Crops ·
                            Contact · Data protection & consent) + in-flow OTP verification step
 /register/submitted       Receipt — reference code (?ref=), save-and-lookup instructions
 /register/status          Status lookup by reference + email — status and reviewer note only
@@ -113,7 +113,7 @@
 
 - **Explore (Public):** *(first visit only)* consent banner → accept or reject analytics → Landing → see metrics → Directory (search/filter/paginate) → Actor profile (renders only for a `GRANTED` actor — Contact section included; a non-consented actor's profile route 404s, so the whole page is absent, not the section masked) → optionally jump to Map centered on that actor.
   - The consent banner **overlays** the landing page, it does not gate it: every public route stays reachable while the decision is pending, and the choice persists so the banner is not shown again.
-- **Spatial analysis (Public):** Landing → Map → apply Crop/Trader-type/Country/Region filters (an actor matches on its main type or any additional type) → click marker → mini-profile popup → open full profile.
+- **Spatial analysis (Public):** Landing → Map → apply Crop/Trader-type/Country/Region filters (an actor matches on its main type only; additional types are `Admin`-only since 2026-12-11) → click marker → mini-profile popup → open full profile.
 - **Data entry (Staff):** Login → Admin → Actors table → New/Edit → validated form → save → confirmation toast → record visible in directory.
 - **Bulk seed (Admin):** Login → Admin → Import → upload CSV → preview mapping + validation summary → confirm → per-row result report.
 
@@ -124,10 +124,10 @@
 | Landing | Public | Hero, 3–4 metric stat cards, CTA into Directory & Map, crop legend. |
 | About | Public | Project narrative: hero, the challenge (3% formal-sector clause), the demand-led model (`PillarCards`), crops & value chains (per-crop cards with representative varieties), partners (`PartnerWall`), four enterprise case studies (the hero links the ACCELERATE project website), and an "About this registry" section with CTAs into Map / Directory / Contact. |
 | Directory | Public | Search bar, filter chips, paginated table/cards of actors (public fields only). |
-| Actor Profile | Public / Staff / Admin | Identity, location (no coordinates shown), crop(s), capacity, main type plus any additional types; for a consenting actor, the full record including a Contact section (`ProfileContact`) renders unconditionally — no "restricted" affordance remains. |
+| Actor Profile | Public / Staff / Admin | Identity, location (no coordinates shown), crop(s) with any other crops listed directly after the crop chips, the main type and, when the actor has one, its website as a link in the type slot (no capacity, no additional types, since 2026-12-11); for a consenting actor, the full record including a Contact section (`ProfileContact`) renders unconditionally — no "restricted" affordance remains. |
 | Seed Map | Public | Full-bleed Leaflet map, filter panel, marker popups, result count. |
-| Discovery Dashboard | Public | KPI tiles and filtered actor view. Public audience; no download. |
-| Registration Form | Public | Sectioned form (Identity · Location · Crops & capacity · Contact · Data protection & consent), in-flow versioned consent disclosure, OTP verification step. Server-validated to the same DTO rules as the admin create form. |
+| Discovery Dashboard | Public | Three KPI tiles (matching actors, regions covered, actor types — the type count uses the main type only; the capacity tiles, chart and range filter were retired 2026-12-11) and filtered actor view. Public audience; no download. |
+| Registration Form | Public | Sectioned form (Identity · Location · Crops · Contact · Data protection & consent), in-flow versioned consent disclosure, OTP verification step. Server-validated to the same DTO rules as the admin create form. |
 | Registration Receipt | Public | The reference code as selectable text (never an image), a copy action, a save-this instruction, a link to status lookup — nothing else, since the submit response carries only the reference. |
 | Registration Status | Public | Lookup by reference + email; renders status and the reviewer's note only. Byte-identical result for an unknown reference, a mismatched email, or a lockout. |
 | Admin Actors | Staff / Admin | Dense data table with row actions (edit; delete = Admin). |

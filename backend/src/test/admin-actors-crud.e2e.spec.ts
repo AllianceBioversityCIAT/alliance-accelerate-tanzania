@@ -21,6 +21,11 @@ import { ActingAdminResolver } from '../actors/acting-admin.resolver';
 import { createActorSequenceMock } from './support/actor-sequence.mock';
 import { validEmailOfLength } from './support/actor-input.fixture';
 import { createConsentRequestMock } from './support/consent-request.mock';
+import {
+  RETIRED_CAPACITY_KEY,
+  mentionsRetiredCapacity,
+  retiredCapacity,
+} from './support/retired-capacity';
 
 /**
  * T-6 — End-to-end tests for Admin single-actor CRUD + audit history
@@ -75,7 +80,8 @@ function fixtureActor(
     technicalSupport: 'Needs cold storage',
     phone: '+255700000000',
     email: 'director@example.com',
-    capacityTons: 1850,
+    // FR-5 — a STORED capacity the API must neither return nor overwrite (5.2, 5.4).
+    ...retiredCapacity(120),
     gpsLatitude: -3.3869,
     gpsLongitude: 36.683,
     gpsAltitude: 1400,
@@ -322,6 +328,23 @@ function buildPrismaMock(initialActors: Record<string, unknown>[]) {
     if (where.country && actor.country !== where.country) return false;
     if (where.region && actor.region !== where.region) return false;
     if (where.traderType && actor.traderType !== where.traderType) return false;
+
+    // The admin type filter nests `{ OR: [{ traderType }, { additionalTypes:
+    // { some: { traderType } } }] }` in `AND` (`buildAdminActorWhere`): the main
+    // type OR an additional one. Evaluated here so the admin regression below
+    // (`pabra-display-changes` FR-3 3.5) proves the actor is really returned.
+    for (const clause of where.AND ?? []) {
+      const alternatives: Record<string, any>[] = clause.OR ?? [clause];
+      const additional = additionalTypeRows
+        .filter((row) => row.actorId === actor.id)
+        .map((row) => row.traderType);
+      const hit = alternatives.some((alt) =>
+        alt.traderType !== undefined
+          ? actor.traderType === alt.traderType
+          : additional.includes(alt.additionalTypes?.some?.traderType),
+      );
+      if (!hit) return false;
+    }
 
     if (where.id?.in && Array.isArray(where.id.in)) {
       if (!where.id.in.includes(actor.id)) return false;
@@ -719,7 +742,6 @@ const validCreatePayload = (): Record<string, unknown> => ({
   position: 'Manager',
   marketLocation: 'Arusha Market',
   contactPerson: 'Jane Mwakyusa',
-  capacityTons: 500,
   technicalSupport: 'Irrigation support',
   phone: '+255711111111',
   email: 'manager@example.com',
@@ -975,6 +997,26 @@ describe('Admin actors CRUD e2e (HTTP + in-memory Prisma)', () => {
   });
 
   describe('PATCH /api/v1/admin/actors/:id', () => {
+    // FR-5 5.2 incl. BUT — the stored capacity is 120 (fixtureActor); the request
+    // sends 999. Reading the row back through the mock's own Prisma surface (not
+    // the API, which no longer shows the field) is what makes this non-inert.
+    it('ignores a stale capacity on update: 200, no capacity key, the STORED value is still 120 (5.2)', async () => {
+      const before = await prismaMock.actor.findUnique({ where: { id: 'actor-granted-1' } });
+      expect((before as Record<string, unknown>)[RETIRED_CAPACITY_KEY]).toBe(120);
+
+      const res = await request(app.getHttpServer())
+        .patch('/api/v1/admin/actors/actor-granted-1')
+        .set(admin)
+        .send({ district: 'Mbeya Rural', ...retiredCapacity(999) })
+        .expect(200);
+
+      expect(res.body.district).toBe('Mbeya Rural');
+      expect(mentionsRetiredCapacity(res.body)).toBe(false);
+      expect(mentionsRetiredCapacity(prismaMock.actor.update.mock.calls[0][0].data)).toBe(false);
+      const after = await prismaMock.actor.findUnique({ where: { id: 'actor-granted-1' } });
+      expect((after as Record<string, unknown>)[RETIRED_CAPACITY_KEY]).toBe(120);
+    });
+
     it('returns 401 without a token', async () => {
       await request(app.getHttpServer())
         .patch('/api/v1/admin/actors/actor-granted-1')
@@ -1427,7 +1469,6 @@ describe('Admin actors CRUD e2e (HTTP + in-memory Prisma)', () => {
           sex: 'M',
           position: 'Director',
           marketLocation: 'Arusha Central Market',
-          capacityTons: 1850,
           technicalSupport: 'Needs cold storage',
           phone: '+255700000000',
           email: 'director@example.com',
@@ -1742,6 +1783,39 @@ describe('Admin actors CRUD e2e (HTTP + in-memory Prisma)', () => {
       const fields = (res.body.details ?? []).map((d: { field: string }) => d.field);
       expect(fields).toContain('additionalTraderTypes');
     });
+
+    // `pabra-display-changes` FR-3 Scenario 3.5 — hiding additional types from
+    // the PUBLIC must leave the admin surface exactly as it was. The actor is a
+    // `seed_company` that also holds `ngo`: the admin list filtered by `ngo`
+    // still returns it (main OR additional), and the admin read still carries
+    // `additionalTraderTypes`. Only the public filter and projections moved.
+    it('R4 admin regression: the admin list filtered by an additional type still returns the actor, and the admin read still has additionalTraderTypes (3.5)', async () => {
+      const created = await request(app.getHttpServer())
+        .post('/api/v1/admin/actors')
+        .set(admin)
+        .send({ ...validCreatePayload(), additionalTraderTypes: ['ngo'] })
+        .expect(201);
+      const id = created.body.id;
+      expect(created.body.traderType).toBe('seed_company');
+
+      const byAdditional = await request(app.getHttpServer())
+        .get('/api/v1/admin/actors?traderType=ngo')
+        .set(admin)
+        .expect(200);
+      expect(byAdditional.body.data.map((a: { id: string }) => a.id)).toContain(id);
+
+      const byMain = await request(app.getHttpServer())
+        .get('/api/v1/admin/actors?traderType=seed_company')
+        .set(admin)
+        .expect(200);
+      expect(byMain.body.data.map((a: { id: string }) => a.id)).toContain(id);
+
+      const read = await request(app.getHttpServer())
+        .get(`/api/v1/admin/actors/${id}`)
+        .set(admin)
+        .expect(200);
+      expect(read.body.additionalTraderTypes).toEqual(['ngo']);
+    });
   });
 
   describe('Contact person and other crops (FR-4)', () => {
@@ -1848,6 +1922,154 @@ describe('Admin actors CRUD e2e (HTTP + in-memory Prisma)', () => {
   });
 
   /**
+   * pabra-display-changes T-2 (FR-1) — the admin path of the website. Over real
+   * HTTP through the real global pipe. The mock persists exactly what
+   * `ActorsAdminService.buildScalarData` hands it, so a `website` missing from
+   * `SCALAR_FIELDS` (P-16) shows up here as a create that returns 201 and a
+   * detail read that returns `website: null`.
+   */
+  describe('Website (pabra-display-changes FR-1)', () => {
+    const createCalls = () => prismaMock.actor.create.mock.calls.length;
+    const updateCalls = () => prismaMock.actor.update.mock.calls.length;
+
+    it('persists the stored form on create, shows it on the admin detail and in the audit snapshot (Scenario 1.1)', async () => {
+      const createRes = await request(app.getHttpServer())
+        .post('/api/v1/admin/actors')
+        .set(admin)
+        .send({ ...validCreatePayload(), website: 'https://seeds.example.org' })
+        .expect(201);
+
+      expect(createRes.body.website).toBe('https://seeds.example.org/');
+
+      const getRes = await request(app.getHttpServer())
+        .get(`/api/v1/admin/actors/${createRes.body.id}`)
+        .set(admin)
+        .expect(200);
+      expect(getRes.body.website).toBe('https://seeds.example.org/');
+
+      const history = await request(app.getHttpServer())
+        .get(`/api/v1/admin/actors/${createRes.body.id}/history`)
+        .set(admin)
+        .expect(200);
+      expect(history.body.data[0].action).toBe('CREATE');
+      expect(history.body.data[0].changes.values.website).toBe('https://seeds.example.org/');
+    });
+
+    it.each<[string, string]>([
+      ['www.seeds.example.org', 'https://www.seeds.example.org/'],
+      ['HTTPS://Seeds.Example.org', 'https://seeds.example.org/'],
+    ])('stores %j as %j (Scenario 1.2)', async (typed, stored) => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/admin/actors')
+        .set(admin)
+        .send({ ...validCreatePayload(), website: typed })
+        .expect(201);
+
+      expect(res.body.website).toBe(stored);
+    });
+
+    it.each<[string, unknown]>([
+      ['omitted', undefined],
+      ['an empty string', ''],
+      ['whitespace only', '   '],
+      ['null', null],
+    ])('stores no website when the value is %s', async (_label, value) => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/admin/actors')
+        .set(admin)
+        .send({ ...validCreatePayload(), website: value })
+        .expect(201);
+
+      expect(res.body.website).toBeNull();
+    });
+
+    it.each<string>([
+      'javascript:alert(1)@evil.com',
+      'javascript:alert(1)',
+      'data:text/html,<script>alert(1)</script>',
+      'ftp://x.org',
+      'mailto:a@b.org',
+      '//evil.com',
+      'https://google.com@evil.com',
+      'http://127.0.0.1',
+      'not a url',
+      `https://x.org/${'a'.repeat(300)}`,
+    ])('rejects %j with a field-level 400 on website and stores nothing (Scenarios 1.3, 1.4)', async (value) => {
+      const before = createCalls();
+
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/admin/actors')
+        .set(admin)
+        .send({ ...validCreatePayload(), website: value })
+        .expect(400);
+
+      expect(res.body.details).toHaveLength(1);
+      expect(res.body.details[0].field).toBe('website');
+      expect(typeof res.body.details[0].message).toBe('string');
+      expect(createCalls()).toBe(before);
+    });
+
+    it('sets, normalizes and audits a website on update; a later unrelated edit leaves it; an empty value clears it', async () => {
+      const setRes = await request(app.getHttpServer())
+        .patch('/api/v1/admin/actors/actor-granted-1')
+        .set(admin)
+        .send({ website: 'Www.Seeds.Example.org' })
+        .expect(200);
+      expect(setRes.body.website).toBe('https://www.seeds.example.org/');
+
+      const history = await request(app.getHttpServer())
+        .get('/api/v1/admin/actors/actor-granted-1/history')
+        .set(admin)
+        .expect(200);
+      expect(history.body.data[0].changes.kind).toBe('diff');
+      expect(history.body.data[0].changes.fields.website).toEqual({
+        from: null,
+        to: 'https://www.seeds.example.org/',
+      });
+
+      // A partial update that does not mention the website must not clear it.
+      const unrelated = await request(app.getHttpServer())
+        .patch('/api/v1/admin/actors/actor-granted-1')
+        .set(admin)
+        .send({ region: 'Dodoma' })
+        .expect(200);
+      expect(unrelated.body.website).toBe('https://www.seeds.example.org/');
+
+      const cleared = await request(app.getHttpServer())
+        .patch('/api/v1/admin/actors/actor-granted-1')
+        .set(admin)
+        .send({ website: '' })
+        .expect(200);
+      expect(cleared.body.website).toBeNull();
+    });
+
+    it('rejects an unsafe website on update with a field-level 400 and leaves the stored value', async () => {
+      await request(app.getHttpServer())
+        .patch('/api/v1/admin/actors/actor-granted-1')
+        .set(admin)
+        .send({ website: 'https://seeds.example.org' })
+        .expect(200);
+      const before = updateCalls();
+
+      const res = await request(app.getHttpServer())
+        .patch('/api/v1/admin/actors/actor-granted-1')
+        .set(admin)
+        .send({ website: 'javascript:alert(1)@evil.com' })
+        .expect(400);
+
+      expect(res.body.details).toHaveLength(1);
+      expect(res.body.details[0].field).toBe('website');
+      expect(updateCalls()).toBe(before);
+
+      const getRes = await request(app.getHttpServer())
+        .get('/api/v1/admin/actors/actor-granted-1')
+        .set(admin)
+        .expect(200);
+      expect(getRes.body.website).toBe('https://seeds.example.org/');
+    });
+  });
+
+  /**
    * T-1 (intake-required-fields) — the API-side proof of FR-1's "same
    * required set on every intake path", over real HTTP through the real
    * global pipe (not a direct service call). The DTO's own black-box specs
@@ -1887,16 +2109,28 @@ describe('Admin actors CRUD e2e (HTTP + in-memory Prisma)', () => {
       expect(fields).toContain('crops');
     });
 
-    it('accepts capacityTons of exactly 0', async () => {
-      const payload = { ...validCreatePayload(), capacityTons: 0 };
-
+    // FR-5 5.1 — no capacity in the payload: still a 201 (it is not a required field any more).
+    it('creates an actor without any capacity and returns no capacity key (5.1, 5.4)', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/v1/admin/actors')
         .set(admin)
-        .send(payload)
+        .send(validCreatePayload())
         .expect(201);
 
-      expect(res.body.capacityTons).toBe(0);
+      expect(mentionsRetiredCapacity(res.body)).toBe(false);
+      expect(mentionsRetiredCapacity(prismaMock.actor.create.mock.calls[0][0].data)).toBe(false);
+    });
+
+    // FR-5 5.2 — a stale client still sends capacity on create: accepted, never stored.
+    it('ignores a stale capacity sent on create: 201, nothing stored, none returned (5.2)', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/admin/actors')
+        .set(admin)
+        .send({ ...validCreatePayload(), ...retiredCapacity(999) })
+        .expect(201);
+
+      expect(mentionsRetiredCapacity(res.body)).toBe(false);
+      expect(mentionsRetiredCapacity(prismaMock.actor.create.mock.calls[0][0].data)).toBe(false);
     });
 
     it.each([

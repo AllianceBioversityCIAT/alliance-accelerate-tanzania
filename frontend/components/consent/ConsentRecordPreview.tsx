@@ -13,7 +13,7 @@
 import type { PublicActorDetail } from '@/lib/api/actors';
 import { CROPS } from '@/lib/content/crops';
 import { countryName } from '@/lib/content/countries';
-import { additionalRoleLabels, roleLabel } from '@/lib/content/roles';
+import { roleLabel } from '@/lib/content/roles';
 import { CONSENT_PAGE_COPY } from '@/lib/content/consent-requests';
 
 const DASH = '—';
@@ -27,17 +27,13 @@ export default function ConsentRecordPreview({ record }: Readonly<{ record: Publ
   const rows: ReadonlyArray<{ label: string; value: string }> = [
     { label: 'Organization', value: record.traderName || DASH },
     { label: 'Type', value: record.traderType ? roleLabel(record.traderType) : DASH },
-    {
-      label: 'Other types',
-      value: additionalRoleLabels(record.additionalTraderTypes).join(', ') || DASH,
-    },
+    // Plain text, not a link: the actor sees exactly what will be published.
+    // Omitted when there is none — unlike the other rows, no em-dash
+    // placeholder (pabra-display-changes FR-2 2.4: no empty label).
+    ...(record.website ? [{ label: 'Website', value: record.website }] : []),
     { label: 'Country', value: countryName(record.country) || DASH },
     { label: 'Region', value: record.region || DASH },
     { label: 'District', value: record.district || DASH },
-    {
-      label: 'Annual capacity',
-      value: record.capacityTons != null ? `${record.capacityTons.toLocaleString()} t` : DASH,
-    },
     { label: 'Crops', value: cropList(record.crops) },
     { label: 'Other crops', value: record.otherCrops || DASH },
     { label: 'Contact person', value: record.contactPerson || DASH },

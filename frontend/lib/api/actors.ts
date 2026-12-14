@@ -39,7 +39,7 @@ export interface PublicActorListItem {
   /** ISO 3166-1 alpha-2, e.g. `TZ`. */
   country: string;
   region: string;
-  // `district`, `capacityTons`, and `gps` are PRE-EXISTING divergences from
+  // `district` and `gps` are PRE-EXISTING divergences from
   // the backend's required-nullable declarations (role-aware.serializer.ts
   // always emits `null` rather than omitting these fields) — they predate
   // T-13 and are NOT yet swept to match. `sex` and `otherCrops` below are
@@ -58,9 +58,8 @@ export interface PublicActorListItem {
     | 'digital_service_provider'
     | 'qds_producer'
     | 'bulk_buyer';
-  /** Other types beyond the main one; `[]` when none, never contains `traderType`. */
-  additionalTraderTypes: PublicActorListItem['traderType'][];
-  capacityTons?: number | null;
+  // No additional-types list here: no public read returns one any more
+  // (pabra-display-changes FR-3). A public render that names it is a compile error.
   crops: ('sorghum' | 'common_bean' | 'groundnut')[];
   // Approximate (the 0.1° cell centre), never the stored point.
   gps?: { lat: number; long: number } | null;
@@ -72,6 +71,13 @@ export interface PublicActorListItem {
   // block.
   sex: string | null;
   otherCrops: string | null;
+  /**
+   * The actor's own site, published for a GRANTED actor (pabra-display-changes
+   * FR-2). Required and `| null`, mirroring the backend projection exactly.
+   * The server only ever stores `http(s)` values, but `WebsiteLink` re-checks
+   * the scheme before it makes an `href` of this.
+   */
+  website: string | null;
 }
 
 /**
@@ -105,8 +111,6 @@ export interface ActorsQuery {
   search?: string;
   page?: number;
   pageSize?: number;
-  capacityMin?: number;
-  capacityMax?: number;
   district?: string;
 }
 
@@ -141,8 +145,6 @@ export async function getActors(query?: ActorsQuery): Promise<PublicActorList | 
       if (query.search    != null) params.set('search',   query.search);
       if (query.page        != null) params.set('page',        String(query.page));
       if (query.pageSize    != null) params.set('pageSize',    String(query.pageSize));
-      if (query.capacityMin != null) params.set('capacityMin', String(query.capacityMin));
-      if (query.capacityMax != null) params.set('capacityMax', String(query.capacityMax));
       if (query.district    != null) params.set('district',    query.district);
     }
     const qs = params.toString();

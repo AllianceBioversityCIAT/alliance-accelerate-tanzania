@@ -61,10 +61,13 @@ import { ConsentDecision, ConsentRespondentDto } from './dto/consent-public.dto'
 const MAX_IP_LENGTH = 45;
 const MAX_USER_AGENT_LENGTH = 512;
 
-/** The same `crops.crop` include `ActorsService.findOnePublic` uses (RB-6). */
+/**
+ * The same `crops.crop` include `ActorsService.findOnePublic` uses (RB-6) — and
+ * like it, no `additionalTypes`: no public projection reads them any more
+ * (`pabra-display-changes` FR-3).
+ */
 const CROPS_INCLUDE = {
   crops: { include: { crop: true } },
-  additionalTypes: true,
 } satisfies Prisma.ActorInclude;
 
 const VIEW_REQUEST_SELECT = {

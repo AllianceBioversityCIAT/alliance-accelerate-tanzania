@@ -62,7 +62,10 @@ const AUDITABLE_FIELDS = [
   'sex',
   'position',
   'marketLocation',
-  'capacityTons',
+  // pabra-display-changes T-2 (FR-1, Scenario 1.1) — the website is actor data
+  // like every field above: an update that changes only it must write an audit
+  // row, and every snapshot must carry it.
+  'website',
   'technicalSupport',
   'phone',
   'email',
@@ -87,7 +90,6 @@ type AuditableField = (typeof AUDITABLE_FIELDS)[number];
  * keeps exact precision (no float drift) (design §2).
  */
 const DECIMAL_FIELDS: readonly AuditableField[] = [
-  'capacityTons',
   'gpsLatitude',
   'gpsLongitude',
   'gpsAltitude',

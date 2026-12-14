@@ -153,7 +153,6 @@ describe('ActorImportService', () => {
           sex: null,
           position: null,
           marketLocation: null,
-          capacityTons: null,
           technicalSupport: null,
           phone: null,
           email: null,
@@ -294,11 +293,11 @@ describe('ActorImportService', () => {
     // T-4 (consent-intake/intake-required-fields, FR-5) — v3 (an older
     // version) is rejected exactly like any other
     // stale version, naming the version now expected.
-    it('rejects a workbook stamped v3, naming v6 as the expected version', async () => {
+    it('rejects a workbook stamped v3, naming v7 as the expected version', async () => {
       const b64 = await buildWorkbook([validRow()], { instructionsVersion: 'v3' });
 
       await expect(service.run(previewDto(b64), 'sub-1')).rejects.toThrow(
-        /found v3, current is v6/i,
+        /found v3, current is v7/i,
       );
     });
 
@@ -339,6 +338,7 @@ describe('ActorImportService', () => {
       const b64 = await buildWorkbook([validRow()], { headers });
 
       await expect(service.run(previewDto(b64), 'sub-1')).rejects.toThrow(
+        // Website (v7) sits in column J and Capacity was retired, so Email is in column M.
         'Column M should be "Email", found "E-mail address".',
       );
     });
@@ -350,6 +350,7 @@ describe('ActorImportService', () => {
 
       expect((error as Error).message).toContain('Column A should be "Trader Name", found "Foo".');
       expect((error as Error).message).toContain('Column C should be "Additional Actor Types", found an empty header.');
+      // 24 template columns (v7, Capacity retired), 5 shown.
       expect((error as Error).message).toMatch(/…and 19 more\./);
       expect((error as Error).message).not.toContain('Column F');
     });
@@ -369,7 +370,7 @@ describe('ActorImportService', () => {
     it('reports field-level errors with row numbers and never echoes PII values', async () => {
       const b64 = await buildWorkbook([
         {
-          // T-4 — traderName/contactPerson/phone/capacityTons/email/crops all
+          // T-4 — traderName/contactPerson/phone/email/crops all
           // left blank too, on top of the pre-existing malformed fields, so
           // every one of the v4 required-set fields is independently proven
           // to redden here, not just the format checks T-6 already covered.
@@ -378,7 +379,6 @@ describe('ActorImportService', () => {
           country: 'TZ',
           region: 'Atlantis',
           email: 'super-secret-not-an-email',
-          capacityTons: -5,
           consentStatus: 'MAYBE',
           cropSorghum: 'PERHAPS',
         },
@@ -394,7 +394,6 @@ describe('ActorImportService', () => {
       // the set of DISTINCT fields named, not the raw error count.
       const fields = [...new Set((row.errors ?? []).map((e) => e.field))].sort();
       expect(fields).toEqual([
-        'capacityTons',
         'consentStatus',
         'contactPerson',
         'cropSorghum',
@@ -537,6 +536,81 @@ describe('ActorImportService', () => {
       const report = await service.run(previewDto(b64), 'sub-1');
 
       expect(report.rows[0].outcome).toBe('create');
+    });
+  });
+
+  /**
+   * pabra-display-changes T-2 (FR-1, Scenario 1.5) — the "Website" column (v7),
+   * parsed through the SAME rule as every other intake path
+   * (`common/website.ts`). Expected strings are literals (design §13), not
+   * computed by calling the rule.
+   */
+  describe('Website (v7, pabra-display-changes FR-1 Scenario 1.5)', () => {
+    const createdData = (): Record<string, unknown> =>
+      tx.actor.create.mock.calls[0][0].data as Record<string, unknown>;
+
+    it.each<[string, string, string]>([
+      ['a valid website', 'https://seeds.example.org', 'https://seeds.example.org/'],
+      ['a bare domain', 'www.seeds.example.org', 'https://www.seeds.example.org/'],
+      ['an upper-case scheme and host', 'HTTPS://Seeds.Example.org', 'https://seeds.example.org/'],
+    ])('commits %s in its stored form', async (_label, typed, stored) => {
+      const b64 = await buildWorkbook([validRow({ website: typed })]);
+
+      const report = await service.run(commitDto(b64), 'sub-1');
+
+      expect(report.rows[0].outcome).toBe('created');
+      expect(createdData().website).toBe(stored);
+    });
+
+    it('writes nothing for an empty Website cell', async () => {
+      const b64 = await buildWorkbook([validRow({ website: '' })]);
+
+      const report = await service.run(commitDto(b64), 'sub-1');
+
+      expect(report.rows[0].outcome).toBe('created');
+      expect(createdData()).not.toHaveProperty('website');
+    });
+
+    it.each<string>([
+      'javascript:alert(1)@evil.com',
+      'javascript:alert(1)',
+      'mailto:a@b.org',
+      'ftp://x.org',
+      '//evil.com',
+      'https://google.com@evil.com',
+      'http://127.0.0.1',
+      'not a url',
+    ])('fails a row whose Website is %j, with a row error naming the Website column', async (unsafe) => {
+      const b64 = await buildWorkbook([validRow({ website: unsafe })]);
+
+      const report = await service.run(previewDto(b64), 'sub-1');
+
+      expect(report.rows[0].outcome).toBe('failed');
+      expect(report.rows[0].errors).toHaveLength(1);
+      expect(report.rows[0].errors?.[0].field).toBe('website');
+      expect(report.rows[0].errors?.[0].message).toMatch(/^Website /);
+      // The report carries the rule's reason, never the cell's value.
+      expect(report.rows[0].errors?.[0].message).not.toContain(unsafe);
+    });
+
+    it('fails only the row with the unsafe Website; its neighbours still import', async () => {
+      const b64 = await buildWorkbook([
+        bulkRow(1, { website: 'https://seeds.example.org' }),
+        bulkRow(2, { website: 'javascript:alert(1)@evil.com' }),
+        bulkRow(3),
+      ]);
+
+      const report = await service.run(commitDto(b64), 'sub-1');
+
+      expect(report.rows.map((r) => r.outcome)).toEqual(['created', 'failed', 'created']);
+      expect(tx.actor.create).toHaveBeenCalledTimes(2);
+    });
+
+    it('rejects a v6 workbook (no Website column, still has the Capacity column) as out of date, writing no row (NFR-4, FR-5 5.3)', async () => {
+      const b64 = await buildWorkbook([validRow()], { instructionsVersion: 'v6' });
+
+      await expect(service.run(commitDto(b64), 'sub-1')).rejects.toThrow(/out of date.*found v6, current is v7/);
+      expect(tx.actor.create).not.toHaveBeenCalled();
     });
   });
 
@@ -1977,7 +2051,7 @@ describe('ActorImportService', () => {
 
   /**
    * T-4 (consent-intake/intake-required-fields) — the required set (FR-1):
-   * Contact Person, ≥1 crop, Capacity, Phone, Email. `validRow()` already
+   * Contact Person, ≥1 crop, Phone, Email (Capacity was retired, FR-5). `validRow()` already
    * fills every one of these; each test here blanks exactly ONE.
    */
   describe('required fields (FR-1, intake-required-fields, T-4)', () => {
@@ -1990,7 +2064,6 @@ describe('ActorImportService', () => {
     const BLANK_OVERRIDE_FOR: Record<IntakeRequiredField, CellMap> = {
       contactPerson: { contactPerson: '' },
       crops: { cropSorghum: 'NO' },
-      capacityTons: { capacityTons: '' },
       phone: { phone: '' },
       email: { email: '' },
     };
@@ -2007,14 +2080,6 @@ describe('ActorImportService', () => {
         expect(fields).toContain(field);
       },
     );
-
-    it('accepts a Capacity of exactly 0 (FR-1 "capacity of zero")', async () => {
-      const b64 = await buildWorkbook([validRow({ capacityTons: 0 })]);
-
-      const report = await service.run(previewDto(b64), 'sub-1');
-
-      expect(report.rows[0].outcome).toBe('create');
-    });
 
     it('accepts a row with exactly one crop selected', async () => {
       const b64 = await buildWorkbook([
@@ -2097,23 +2162,6 @@ describe('ActorImportService', () => {
         expect(rowMessages.length).toBeGreaterThan(0);
       },
     );
-
-    it('missing capacityTons: the import row message set equals AdminActorCreateDto\'s for the same omission', async () => {
-      const b64 = await buildWorkbook([validRow({ capacityTons: '' })]);
-      const report = await service.run(previewDto(b64), 'sub-1');
-      const rowMessages = (report.rows[0].errors ?? [])
-        .filter((e) => e.field === 'capacityTons')
-        .map((e) => e.message)
-        .sort();
-
-      const probe = plainToInstance(AdminActorCreateDto, { capacityTons: undefined });
-      const violations = validateSync(probe);
-      const match = violations.find((v) => v.property === 'capacityTons');
-      const adminMessages = Object.values(match?.constraints ?? {}).sort();
-
-      expect(rowMessages).toEqual(adminMessages);
-      expect(rowMessages.length).toBeGreaterThan(0);
-    });
 
     it('no crop selected: the import row message set equals AdminActorCreateDto\'s for crops: []', async () => {
       const b64 = await buildWorkbook([validRow({ cropSorghum: 'NO' })]);

@@ -34,7 +34,8 @@ export interface AdminActor {
   sex: string | null;
   position: string | null;
   marketLocation: string | null;
-  capacityTons: number | null;
+  /** pabra-display-changes FR-1 — stored in canonical form (`common/website.ts`); `null` when none. */
+  website: string | null;
   /** Actor-declared free text, published (FR-4). */
   otherCrops: string | null;
   technicalSupport: string | null;
@@ -71,7 +72,7 @@ interface AdminActorInput {
   sex?: string | null;
   position?: string | null;
   marketLocation?: string | null;
-  capacityTons?: Prisma.Decimal | number | string | null;
+  website?: string | null;
   otherCrops?: string | null;
   technicalSupport?: string | null;
   phone?: string | null;
@@ -111,7 +112,7 @@ export function toAdminActor(actor: AdminActorInput): AdminActor {
     sex: actor.sex ?? null,
     position: actor.position ?? null,
     marketLocation: actor.marketLocation ?? null,
-    capacityTons: toNullableNumber(actor.capacityTons),
+    website: actor.website ?? null,
     otherCrops: actor.otherCrops ?? null,
     technicalSupport: actor.technicalSupport ?? null,
     phone: actor.phone ?? null,

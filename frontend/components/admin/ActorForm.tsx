@@ -6,7 +6,7 @@
  * ActorForm — shared create/edit form for the admin actor registry (FR-8).
  *
  * Covers the full Actor field set in sections: Identity, Location/GPS,
- * Capacity & support, Contact (PII), Crops, and Consent & provenance.
+ * Support, Contact (PII), Crops, and Consent & provenance.
  *
  * Client validation mirrors the backend DTOs and the shared intake contract
  * (FR-1). Server 400 field errors are mapped inline via aria-describedby. A
@@ -143,9 +143,9 @@ interface FormValues {
   region: string;
   district: string;
   marketLocation: string;
+  website: string;
   gpsLatitude: string;
   gpsLongitude: string;
-  capacityTons: string;
   technicalSupport: string;
   phone: string;
   email: string;
@@ -227,9 +227,9 @@ function toFormValues(actor?: AdminActor): FormValues {
       region: '',
       district: '',
       marketLocation: '',
+      website: '',
       gpsLatitude: '',
       gpsLongitude: '',
-      capacityTons: '',
       technicalSupport: '',
       phone: '',
       email: '',
@@ -254,9 +254,9 @@ function toFormValues(actor?: AdminActor): FormValues {
     region: actor.region,
     district: actor.district ?? '',
     marketLocation: actor.marketLocation ?? '',
+    website: actor.website ?? '',
     gpsLatitude: actor.gpsLatitude?.toString() ?? '',
     gpsLongitude: actor.gpsLongitude?.toString() ?? '',
-    capacityTons: actor.capacityTons?.toString() ?? '',
     technicalSupport: actor.technicalSupport ?? '',
     phone: actor.phone ?? '',
     email: actor.email ?? '',
@@ -436,7 +436,6 @@ const REQUIRED_FIELD_CHECKS: Record<
   // `otherCrops` alone does NOT satisfy the crop requirement (FR-1's "no
   // crop, only Other crops" scenario) — only the fixed 3-crop checkboxes count.
   crops: { message: 'Select at least one crop.', isBlank: (v) => v.crops.length < 1 },
-  capacityTons: { message: 'Capacity is required.', isBlank: (v) => !v.capacityTons.trim() },
   phone: { message: 'Phone is required.', isBlank: (v) => !v.phone.trim() },
   email: { message: 'Email is required.', isBlank: (v) => !v.email.trim() },
 };
@@ -469,13 +468,6 @@ function validate(
   // check above has already passed (mirrors the previous if/else-if chain).
   if (!errors.contactPerson && values.contactPerson.trim().length > CONTACT_PERSON_MAX_LENGTH) {
     errors.contactPerson = `Contact person must be ${CONTACT_PERSON_MAX_LENGTH} characters or fewer.`;
-  }
-
-  if (!errors.capacityTons) {
-    const cap = Number(values.capacityTons);
-    if (Number.isNaN(cap) || cap < 0) {
-      errors.capacityTons = 'Capacity must be 0 or greater.';
-    }
   }
 
   if (!errors.phone && values.phone.trim().length > PHONE_MAX_LENGTH) {
@@ -609,7 +601,7 @@ function buildDto(
     sex: values.sex || null,
     position: values.position.trim() || null,
     marketLocation: values.marketLocation.trim() || null,
-    capacityTons: values.capacityTons.trim() ? Number(values.capacityTons) : null,
+    website: values.website.trim() || null,
     otherCrops: values.otherCrops.trim() || null,
     technicalSupport: values.technicalSupport.trim() || null,
     phone: values.phone.trim() || null,
@@ -964,7 +956,7 @@ export default function ActorForm({
   const renderInput = (
     field: keyof FormValues,
     label: string,
-    type: 'text' | 'email' | 'number' | 'date' = 'text',
+    type: 'text' | 'email' | 'number' | 'date' | 'url' = 'text',
     required = false,
     hint?: string,
     maxLength?: number,
@@ -981,6 +973,7 @@ export default function ActorForm({
           onChange={(e) => setField(field, e.target.value as FormValues[typeof field])}
           disabled={loading}
           maxLength={maxLength}
+          inputMode={type === 'url' ? 'url' : undefined}
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={[hint ? `${id}-hint` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined}
           className={inputClasses(!!error)}
@@ -1177,6 +1170,7 @@ export default function ActorForm({
               )}
               {renderSelect('sex', 'Sex', SEX_OPTIONS)}
               {renderInput('position', 'Position')}
+              {renderInput('website', 'Website', 'url')}
               <div className="sm:col-span-2 lg:col-span-3">
                 <AdditionalTypesField
                   baseId={baseId}
@@ -1231,12 +1225,11 @@ export default function ActorForm({
           </fieldset>
         </div>
 
-        {/* Capacity & support */}
+        {/* Support */}
         <div className="rounded-md border border-border bg-surface p-4 sm:p-6 shadow-sm">
           <fieldset className="border-0 p-0 m-0">
-            <legend className="mb-4 text-base font-semibold text-fg">Capacity & support</legend>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {renderInput('capacityTons', 'Capacity (tons)', 'number', true, 'Must be 0 or greater')}
+            <legend className="mb-4 text-base font-semibold text-fg">Support</legend>
+            <div className="grid grid-cols-1 gap-4">
               {renderTextarea('technicalSupport', 'Technical support required')}
             </div>
           </fieldset>

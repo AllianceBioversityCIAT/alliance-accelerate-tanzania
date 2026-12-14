@@ -38,13 +38,9 @@ import Skeleton from '@/components/ui/Skeleton';
 import { IconAdjustments, IconMap, IconList } from '@/components/dashboard/icons';
 
 // ── Charts: code-split (NFR-3, design §9) ─────────────────────────────────────
-// Recharts is a heavy dependency; lazy-loading the three charts keeps it out of
+// Recharts is a heavy dependency; lazy-loading the two charts keeps it out of
 // the initial /dashboard bundle so first paint (filters + KPIs) isn't blocked.
 const ChartFallback = () => <Skeleton className="h-64 w-full rounded-lg" />;
-const CapacityByCountryChart = dynamic(
-  () => import('@/components/dashboard/charts/CapacityByCountryChart'),
-  { ssr: false, loading: ChartFallback },
-);
 const CropDistributionChart = dynamic(
   () => import('@/components/dashboard/charts/CropDistributionChart'),
   { ssr: false, loading: ChartFallback },
@@ -182,8 +178,7 @@ export default function DashboardView() {
         {/* ── Breakdowns (charts) ───────────────────────────────────────────── */}
         <section className="flex flex-col gap-3">
           <SectionHeading>Breakdowns</SectionHeading>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            <CapacityByCountryChart data={agg.capacityByCountry} />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <CropDistributionChart data={agg.byCrop} />
             <ActorTypeChart data={agg.byType} />
           </div>

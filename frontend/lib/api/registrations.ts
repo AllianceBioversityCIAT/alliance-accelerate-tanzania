@@ -110,6 +110,7 @@ export interface RegistrationSubmitPayload {
   position?: string;
   district?: string;
   marketLocation?: string;
+  website?: string;
   sex?: string;
   country: string;
   region: string;
@@ -117,7 +118,6 @@ export interface RegistrationSubmitPayload {
   gpsLongitude?: number;
   crops: string[];
   otherCrops?: string;
-  capacityTons: number;
   phone: string;
 }
 

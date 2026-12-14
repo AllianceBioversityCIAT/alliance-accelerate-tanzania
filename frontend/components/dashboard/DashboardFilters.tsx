@@ -2,7 +2,7 @@
 
 // DashboardFilters — full filter panel for the Discovery Dashboard.
 //
-// FR-2 (search / actor-type filter), FR-3 (capacity range filter),
+// FR-2 (search / actor-type filter),
 // NFR-4 (token-driven styling only — no hardcoded hex/geometry).
 // design.md §5.3 (Discovery Dashboard filter panel).
 //
@@ -18,7 +18,6 @@ import CountrySelect from '@/components/geo/CountrySelect';
 import RegionSelect from '@/components/geo/RegionSelect';
 import { ROLES } from '@/lib/content/roles';
 import type { TraderType } from '@/lib/content/roles';
-import CapacityRangeControl from './CapacityRangeControl';
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 
@@ -48,7 +47,7 @@ const CONTROL_CLASS = [
 
 /**
  * Dashboard filter panel containing crop, country, region, district, actor type,
- * free-text search, and capacity range controls.
+ * and free-text search.
  *
  * Usage:
  *   <DashboardFilters
@@ -102,17 +101,13 @@ export default function DashboardFilters({ filters, onChange }: Readonly<Dashboa
     onChange(merge({ search: value !== '' ? value : undefined }));
   }
 
-  function handleCapacity({ capacityMin, capacityMax }: { capacityMin?: number; capacityMax?: number }) {
-    onChange(merge({ capacityMin, capacityMax }));
-  }
-
   // ── Render ────────────────────────────────────────────────────────────────────
 
   return (
     <div className="flex flex-col gap-3" role="group" aria-label="Filter dashboard actors">
 
-      {/* ── Dropdown + range filters (grid row) ───────────────────────────── */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      {/* ── Dropdown filters (grid row) ───────────────────────────────── */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
 
       {/* ── Crop ─────────────────────────────────────────────────────────── */}
       <div>
@@ -200,15 +195,6 @@ export default function DashboardFilters({ filters, onChange }: Readonly<Dashboa
           )}
         </select>
       </div>
-
-      {/* ── Capacity range ───────────────────────────────────────────────── */}
-      <CapacityRangeControl
-        value={{
-          capacityMin: filters.capacityMin,
-          capacityMax: filters.capacityMax,
-        }}
-        onChange={handleCapacity}
-      />
 
       </div>{/* end grid row */}
 

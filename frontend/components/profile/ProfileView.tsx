@@ -31,7 +31,6 @@ import Skeleton from '@/components/ui/Skeleton';
 import ProfileHeader from './ProfileHeader';
 import ProfileLocation from './ProfileLocation';
 import ProfileMarketActivity from './ProfileMarketActivity';
-import ProfileCapacity from './ProfileCapacity';
 import ProfileContact from './ProfileContact';
 
 // ── Loading skeleton ───────────────────────────────────────────────────────────
@@ -103,7 +102,6 @@ export default function ProfileView() {
       <ProfileHeader actor={data} />
       <ProfileLocation actor={data} />
       <ProfileMarketActivity actor={data} />
-      <ProfileCapacity actor={data} />
       {/* Real contact & profile data for a GRANTED actor (FR-1, FR-6) */}
       <ProfileContact actor={data} />
     </article>

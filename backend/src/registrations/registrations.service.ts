@@ -264,6 +264,9 @@ function buildStoredPayload(payload: RegistrationPayloadDto): Prisma.InputJsonVa
     position: payload.position ?? null,
     district: payload.district ?? null,
     marketLocation: payload.marketLocation ?? null,
+    // pabra-display-changes FR-1 (Scenario 1.6) — already in its stored form:
+    // `@Website()` on the DTO normalized it before this point.
+    website: payload.website ?? null,
     sex: payload.sex ?? null,
     country: payload.country,
     region: payload.region,
@@ -271,7 +274,6 @@ function buildStoredPayload(payload: RegistrationPayloadDto): Prisma.InputJsonVa
     gpsLongitude: payload.gpsLongitude ?? null,
     crops: payload.crops,
     otherCrops: payload.otherCrops ?? null,
-    capacityTons: payload.capacityTons,
     phone: formatPhoneFor(payload.country, payload.phone),
   } as unknown as Prisma.InputJsonValue;
 }

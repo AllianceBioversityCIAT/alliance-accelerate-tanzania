@@ -70,7 +70,7 @@ const ADMIN_ACTOR: AdminActor = {
   sex: 'female',
   position: 'manager',
   marketLocation: 'Mbeya Central Market',
-  capacityTons: 500,
+  website: null,
   otherCrops: 'Sunflower',
   technicalSupport: 'extension_officer',
   phone: '+255123456789',

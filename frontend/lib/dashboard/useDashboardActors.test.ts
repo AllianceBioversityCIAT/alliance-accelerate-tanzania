@@ -6,8 +6,9 @@
  *   (a) single page (total ≤ DASH_PAGE_SIZE) → all actors, truncated=false
  *   (b) total > bound (DASH_PAGE_SIZE × DASH_MAX_PAGES) → truncated=true, actors ≤ bound
  *   (c) first-page null → error=true, empty actors, no throw
- *   (d) capacity fallback excludes out-of-range + null-capacity actors when
- *       capacityMin/capacityMax are set
+ *   (d) no client-side filtering: every actor the API returns is kept, and the
+ *       remaining filters are forwarded to the API as-is (capacity is retired,
+ *       pabra-display-changes FR-5 5.5)
  */
 
 import { renderHook, waitFor } from '@testing-library/react';
@@ -37,9 +38,8 @@ function makeActor(id: string, overrides: Partial<PublicActor> = {}): PublicActo
     region: 'Dodoma',
     country: 'TZ',
     traderType: 'cooperative',
-    additionalTraderTypes: [],
+    website: null,
     crops: ['sorghum'],
-    capacityTons: null,
     sex: null,
     otherCrops: null,
     ...overrides,
@@ -203,105 +203,41 @@ describe('useDashboardActors — (c) first-page null → error', () => {
 });
 
 // ---------------------------------------------------------------------------
-// (d) Capacity fallback — client-side filter (design.md §3)
+// (d) No client-side filtering — the remaining filters are the API's job
 // ---------------------------------------------------------------------------
 
-describe('useDashboardActors — (d) capacity fallback filter', () => {
-  const actorsForCapacity: PublicActor[] = [
-    makeActor('in-range',    { capacityTons: 100 }),  // within [50, 200]
-    makeActor('too-small',   { capacityTons: 10  }),  // below min
-    makeActor('too-large',   { capacityTons: 500 }),  // above max
-    makeActor('null-cap',    { capacityTons: null }),  // null → excluded
-    makeActor('nan-cap',     { capacityTons: NaN  }),  // non-finite → excluded
-    makeActor('inf-cap',     { capacityTons: Infinity }), // non-finite → excluded
-    makeActor('exact-min',   { capacityTons: 50  }),  // exactly at min → included
-    makeActor('exact-max',   { capacityTons: 200 }),  // exactly at max → included
-  ];
-
-  it('keeps only actors whose capacityTons is within [capacityMin, capacityMax]', async () => {
-    getActors.mockResolvedValueOnce(makeList(actorsForCapacity));
-
-    const { result } = renderHook(() =>
-      useDashboardActors({ capacityMin: 50, capacityMax: 200 }),
-    );
-
-    await waitFor(() => expect(result.current.loading).toBe(false));
-
-    const ids = result.current.actors.map((a) => a.id);
-    expect(ids).toContain('in-range');
-    expect(ids).toContain('exact-min');
-    expect(ids).toContain('exact-max');
-
-    expect(ids).not.toContain('too-small');
-    expect(ids).not.toContain('too-large');
-    expect(ids).not.toContain('null-cap');
-    expect(ids).not.toContain('nan-cap');
-    expect(ids).not.toContain('inf-cap');
-  });
-
-  it('excludes null/non-finite capacity actors when only capacityMin is set', async () => {
-    getActors.mockResolvedValueOnce(makeList(actorsForCapacity));
-
-    const { result } = renderHook(() => useDashboardActors({ capacityMin: 50 }));
-
-    await waitFor(() => expect(result.current.loading).toBe(false));
-
-    const ids = result.current.actors.map((a) => a.id);
-    expect(ids).not.toContain('null-cap');
-    expect(ids).not.toContain('nan-cap');
-    expect(ids).not.toContain('inf-cap');
-    expect(ids).not.toContain('too-small');  // 10 < 50
-    expect(ids).toContain('in-range');
-    expect(ids).toContain('too-large');  // 500 ≥ 50 and no max set
-  });
-
-  it('excludes null/non-finite capacity actors when only capacityMax is set', async () => {
-    getActors.mockResolvedValueOnce(makeList(actorsForCapacity));
-
-    const { result } = renderHook(() => useDashboardActors({ capacityMax: 200 }));
-
-    await waitFor(() => expect(result.current.loading).toBe(false));
-
-    const ids = result.current.actors.map((a) => a.id);
-    expect(ids).not.toContain('null-cap');
-    expect(ids).not.toContain('nan-cap');
-    expect(ids).not.toContain('inf-cap');
-    expect(ids).not.toContain('too-large');  // 500 > 200
-    expect(ids).toContain('too-small');      // 10 ≤ 200
-    expect(ids).toContain('in-range');
-  });
-
-  it('does not filter by capacity when neither capacityMin nor capacityMax is set', async () => {
-    getActors.mockResolvedValueOnce(makeList(actorsForCapacity));
+describe('useDashboardActors — (d) no client-side filter', () => {
+  it('returns every actor the API returned, whatever its stale capacityTons', async () => {
+    // Runtime-only stale values (the type no longer declares the key): none may
+    // exclude an actor, which the retired capacity fallback used to do.
+    const stale = [
+      { ...makeActor('a1'), capacityTons: 100 },
+      { ...makeActor('a2'), capacityTons: null },
+      { ...makeActor('a3'), capacityTons: NaN },
+    ] as unknown as PublicActor[];
+    getActors.mockResolvedValueOnce(makeList(stale));
 
     const { result } = renderHook(() => useDashboardActors({ crop: 'sorghum' }));
 
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    // All actors from the API are returned when no capacity bounds are given.
-    expect(result.current.actors).toHaveLength(actorsForCapacity.length);
+    expect(result.current.actors.map((a) => a.id)).toEqual(['a1', 'a2', 'a3']);
+    expect(result.current.truncated).toBe(false);
   });
 
-  it('marks truncated=true when capacity filter reduces actors below server total', async () => {
-    // Server returns 5 actors but only 3 pass the capacity filter.
-    const mixedActors: PublicActor[] = [
-      makeActor('a1', { capacityTons: 100 }),
-      makeActor('a2', { capacityTons: null }),  // filtered out
-      makeActor('a3', { capacityTons: 150 }),
-      makeActor('a4', { capacityTons: null }),  // filtered out
-      makeActor('a5', { capacityTons: 200 }),
-    ];
-    getActors.mockResolvedValueOnce(makeList(mixedActors, 5));
+  it('forwards the remaining filters to the API together (AND)', async () => {
+    getActors.mockResolvedValueOnce(makeList(actorArray(2)));
 
     const { result } = renderHook(() =>
-      useDashboardActors({ capacityMin: 50, capacityMax: 300 }),
+      useDashboardActors({ crop: 'sorghum', role: 'cooperative', country: 'TZ' }),
     );
 
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    expect(result.current.actors).toHaveLength(3);
-    expect(result.current.total).toBe(5);
-    expect(result.current.truncated).toBe(true);
+    expect(getActors).toHaveBeenCalledWith(
+      expect.objectContaining({ crop: 'sorghum', role: 'cooperative', country: 'TZ' }),
+    );
+    expect(getActors.mock.calls[0][0]).not.toHaveProperty('capacityMin');
   });
 });
 

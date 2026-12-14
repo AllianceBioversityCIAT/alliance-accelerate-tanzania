@@ -33,16 +33,9 @@ function roleLabel(type: string): string {
   return ROLES[type as TraderType]?.label ?? type;
 }
 
-function capacityLabel(min?: number, max?: number): string | null {
-  if (min != null && max != null) return `${min}–${max} t`;
-  if (min != null) return `≥ ${min} t`;
-  if (max != null) return `≤ ${max} t`;
-  return null;
-}
-
 interface Chip {
   /** Stable key for React + the "remove" reset patch. */
-  key: keyof ActorsQuery | 'capacity';
+  key: keyof ActorsQuery;
   label: string;
   /** Fields cleared when this chip is removed. */
   clear: Partial<ActorsQuery>;
@@ -56,8 +49,6 @@ function buildChips(f: ActorsQuery): Chip[] {
   if (f.region) chips.push({ key: 'region', label: `Region: ${f.region}`, clear: { region: undefined } });
   if (f.district) chips.push({ key: 'district', label: `District: ${f.district}`, clear: { district: undefined } });
   if (f.search) chips.push({ key: 'search', label: `Search: ${f.search}`, clear: { search: undefined } });
-  const cap = capacityLabel(f.capacityMin, f.capacityMax);
-  if (cap) chips.push({ key: 'capacity', label: `Capacity: ${cap}`, clear: { capacityMin: undefined, capacityMax: undefined } });
   return chips;
 }
 
@@ -116,8 +107,6 @@ export default function ActiveFilterChips({ filters, onChange }: ActiveFilterChi
             region: undefined,
             district: undefined,
             search: undefined,
-            capacityMin: undefined,
-            capacityMax: undefined,
             page: 1,
           })
         }

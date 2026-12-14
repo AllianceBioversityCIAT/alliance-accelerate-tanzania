@@ -3,7 +3,7 @@
  *
  * Uses jest-axe to assert WCAG 2.1 AA compliance against the full rendered
  * ProfileView composition: ProfileHeader + ProfileLocation + ProfileMarketActivity
- * + ProfileCapacity + ProfileContact.
+ * + ProfileContact.
  *
  * Mocks:
  *   - @/lib/api/useActor   — controls hook state without network calls
@@ -13,7 +13,7 @@
  *
  * Cases exercised:
  *   (1) Success state     — full actor with all optional fields.
- *   (2) Success state     — sparse actor (null district, null capacity, no GPS).
+ *   (2) Success state     — sparse actor (null district, no GPS).
  *   (3) Not-found state   — data=null / error=true (404 / not consented).
  *   (4) Loading state     — loading=true / data=null (skeleton).
  * All must pass axe with toHaveNoViolations().
@@ -119,7 +119,7 @@ describe('ProfileView — axe accessibility', () => {
 
   // ── (2) Success state — sparse actor ─────────────────────────────────────
 
-  it('has no axe violations in the success state (sparse actor — null district + capacity)', async () => {
+  it('has no axe violations in the success state (sparse actor — null district)', async () => {
     useSearchParams.mockReturnValue({ get: () => 'actor-sparse' });
     useActor.mockReturnValue({ data: ACTOR_SPARSE, loading: false, error: false });
 

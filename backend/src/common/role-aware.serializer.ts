@@ -21,14 +21,16 @@
 
 import { Prisma } from '@prisma/client';
 import { ConsentBearer, publicGps } from './pii-consent.policy';
-import { AdditionalTypeLink, mapAdditionalTypes } from './additional-types';
+import { AdditionalTypeLink } from './additional-types';
 
 /**
  * T-7/design.md §6 — the LIST set: what `GET /api/v1/actors` returns, and
- * therefore all the map and dashboard can ever carry (FR-9). `sex` and
- * `otherCrops` are members here, not in the contact block — see
+ * therefore all the map and dashboard can ever carry (FR-9). `sex`,
+ * `otherCrops` and `website` are members here, not in the contact block — see
  * `PUBLICLY_DISCLOSED_FIELDS`' doc in `pii-consent.policy.ts` for why that is
- * not inferable from UI or schema adjacency.
+ * not inferable from UI or schema adjacency. `website` is the actor's
+ * organisational site, stored in canonical form (`common/website.ts`) and
+ * passed through as stored; `pabra-display-changes` FR-2, DD-2.
  */
 export interface PublicActorListItem {
   id: string;
@@ -37,13 +39,11 @@ export interface PublicActorListItem {
   region: string;
   district: string | null;
   traderType: string;
-  /** Extra actor types beyond the main one; `[]` when none. Not PII. */
-  additionalTraderTypes: string[];
-  capacityTons: number | null;
   crops: string[];
   gps: { lat: number; long: number } | null;
   sex: string | null;
   otherCrops: string | null;
+  website: string | null;
 }
 
 /**
@@ -71,8 +71,11 @@ export interface PublicActorDetail extends PublicActorListItem {
  *
  * `traderId`, `technicalSupport`, `gpsAltitude`, and `gpsAccuracy` are
  * accepted on input and read by NEITHER projection (design.md DD-3,
- * `NEVER_PUBLIC_FIELDS` in `pii-consent.policy.ts`). Every other field below
- * is read by at least one of {@link toPublicListItem} / {@link toPublicDetail}.
+ * `NEVER_PUBLIC_FIELDS` in `pii-consent.policy.ts`), and neither is
+ * `additionalTypes` — admin-only data since `pabra-display-changes` FR-3 (it
+ * is accepted so a row loaded with the relation stays a valid input, and
+ * provably dropped). Every other field below is read by at least one of
+ * {@link toPublicListItem} / {@link toPublicDetail}.
  */
 export interface SerializableActor extends ConsentBearer {
   // Read by BOTH projections (the list set).
@@ -82,11 +85,10 @@ export interface SerializableActor extends ConsentBearer {
   region: string;
   district?: string | null;
   traderType: string;
-  capacityTons?: Prisma.Decimal | number | string | null;
   crops?: SerializableCropLink[] | null;
-  additionalTypes?: AdditionalTypeLink[] | null;
   sex?: string | null;
   otherCrops?: string | null;
+  website?: string | null;
 
   // Read ONLY by toPublicDetail — the contact block (FR-1), withheld from
   // the list by toPublicListItem simply never naming them (FR-9).
@@ -102,6 +104,11 @@ export interface SerializableActor extends ConsentBearer {
   technicalSupport?: string | null;
   gpsAltitude?: Prisma.Decimal | number | string | null;
   gpsAccuracy?: Prisma.Decimal | number | string | null;
+
+  // Admin-only (`pabra-display-changes` FR-3, DD-3) — the actor's additional
+  // types. Accepted on input, emitted by neither projection; the admin
+  // projection (`admin-actor.serializer.ts`) is their only exit.
+  additionalTypes?: AdditionalTypeLink[] | null;
 }
 
 /** A crop relation row, or an already-mapped crop name. */
@@ -129,12 +136,11 @@ export function toPublicListItem(
     region: actor.region,
     district: actor.district ?? null,
     traderType: actor.traderType,
-    additionalTraderTypes: mapAdditionalTypes(actor.additionalTypes),
-    capacityTons: toNullableNumber(actor.capacityTons),
     crops: mapCrops(actor.crops),
     gps: publicGps(actor),
     sex: actor.sex ?? null,
     otherCrops: actor.otherCrops ?? null,
+    website: actor.website ?? null,
   };
 }
 
@@ -159,12 +165,11 @@ export function toPublicDetail(actor: SerializableActor): PublicActorDetail {
     region: listItem.region,
     district: listItem.district,
     traderType: listItem.traderType,
-    additionalTraderTypes: listItem.additionalTraderTypes,
-    capacityTons: listItem.capacityTons,
     crops: listItem.crops,
     gps: listItem.gps,
     sex: listItem.sex,
     otherCrops: listItem.otherCrops,
+    website: listItem.website,
     contactPerson: actor.contactPerson ?? null,
     position: actor.position ?? null,
     phone: actor.phone ?? null,
@@ -183,17 +188,4 @@ function mapCrops(crops: SerializableCropLink[] | null | undefined): string[] {
   return crops
     .map((link) => link.crop?.name)
     .filter((name): name is string => typeof name === 'string');
-}
-
-/**
- * Convert a Prisma `Decimal` / number / numeric string to a finite number, or
- * `null`. Mirrors the policy's GPS conversion so public numerics never leak NaN.
- */
-function toNullableNumber(
-  value: Prisma.Decimal | number | string | null | undefined,
-): number | null {
-  if (value === null || value === undefined) return null;
-
-  const n = typeof value === 'number' ? value : Number(value.toString());
-  return Number.isFinite(n) ? n : null;
 }

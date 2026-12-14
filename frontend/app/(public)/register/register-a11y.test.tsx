@@ -133,7 +133,6 @@ async function fillMinimalValidForm(user: ReturnType<typeof userEvent.setup>) {
   fireEvent.change(screen.getByLabelText(/^main actor type/i), { target: { value: 'seed_company' } });
   await selectRegion(user, 'Arusha');
   fireEvent.click(screen.getByLabelText(/^sorghum/i));
-  fireEvent.change(screen.getByLabelText(/capacity \(tons\)/i), { target: { value: '10' } });
   fireEvent.change(screen.getByLabelText(/contact person/i), { target: { value: 'Jane Doe' } });
   fireEvent.change(screen.getByLabelText(/^phone/i), { target: { value: '+255700000000' } });
   fireEvent.change(screen.getByLabelText(/^email/i), {
@@ -249,7 +248,6 @@ describe('/register — form step, whole-page axe (T-22, NFR-5, QA-11)', () => {
       // Region is disabled until a country is chosen, so Country is the focusable one here.
       screen.getByLabelText(/^country/i),
       screen.getByLabelText(/^sorghum/i),
-      screen.getByLabelText(/capacity \(tons\)/i),
       screen.getByLabelText(/^phone/i),
       screen.getByLabelText(/^email/i),
       screen.getByRole('region', { name: /data protection/i }),
@@ -287,7 +285,6 @@ describe('/register — form step, whole-page axe (T-22, NFR-5, QA-11)', () => {
       /common bean/i,
       /groundnut/i,
       /other crop/i,
-      /capacity \(tons\)/i,
       /contact person/i,
       /^position/i,
       /^sex/i,

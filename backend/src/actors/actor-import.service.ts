@@ -62,7 +62,6 @@ import {
   isValidLongitude,
   normalizeSex,
   normalizeTraderType,
-  parseCapacityTons,
 } from '../common/normalize';
 import {
   countryByCode,
@@ -72,6 +71,7 @@ import {
   normalizeRegionFor,
 } from '../common/geo/countries';
 import { regionOfCountryMessage } from '../common/region-of-country.validator';
+import { toStoredWebsite } from '../common/website';
 import { isConsentProvenanceSatisfied } from '../common/consent-provenance.policy';
 import { INTAKE_MAX_LENGTHS, IntakeRequiredField } from '../common/intake-contract';
 import {
@@ -217,7 +217,11 @@ interface ActorScalarData {
   sex?: string;
   position?: string;
   marketLocation?: string;
-  capacityTons?: number;
+  /**
+   * pabra-display-changes (FR-1, Scenario 1.5) — the website in its stored
+   * form (`common/website.ts`); `undefined` for an empty cell.
+   */
+  website?: string;
   technicalSupport?: string;
   /**
    * `null` is meaningful here, not merely "absent": T-3 writes an explicit
@@ -670,20 +674,18 @@ export class ActorImportService {
       }
     }
 
-    // Capacity — required (FR-1). Blank → missing omission; non-blank,
-    // non-numeric → its own format error (design.md §4.1).
-    let capacityTons: number | undefined;
-    if (!cells.capacityTons) {
-      errors.push(...missingContractFieldErrors('capacityTons'));
-    } else {
-      const parsed = parseCapacityTons(cells.capacityTons);
-      if (parsed === null) {
-        errors.push({
-          field: 'capacityTons',
-          message: 'Capacity must be a number greater than or equal to 0.',
-        });
-      } else {
-        capacityTons = parsed;
+    // Website — optional (pabra-display-changes FR-1, Scenario 1.5). Parsed by
+    // the SAME rule as every other intake path (`common/website.ts`): an empty
+    // cell stores nothing, a bare domain is normalized, and an unsafe or
+    // malformed value is a row error naming the Website column. The error
+    // message carries the rule's reason only, never the cell's value.
+    let website: string | undefined;
+    if (cells.website) {
+      const parsed = toStoredWebsite(cells.website);
+      if (!parsed.ok) {
+        errors.push({ field: 'website', message: parsed.message });
+      } else if (parsed.value !== null) {
+        website = parsed.value;
       }
     }
 
@@ -860,7 +862,7 @@ export class ActorImportService {
           sex,
           position: cells.position || undefined,
           marketLocation: cells.marketLocation || undefined,
-          capacityTons,
+          website,
           technicalSupport: cells.technicalSupport || undefined,
           phone,
           email,

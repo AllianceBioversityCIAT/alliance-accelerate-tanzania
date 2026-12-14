@@ -129,10 +129,10 @@ import { ApiError } from '@/lib/api/client';
 
 /**
  * T-6 (`actors/consent-intake/intake-required-fields`, FR-1) — contactPerson,
- * crops, capacityTons, phone, and email are now part of the required set
+ * crops, phone, and email are now part of the required set
  * every intake path shares, enforced client-side before a save: an actor
  * missing any of them cannot be re-saved until they're filled (FR-1 scenario
- * 3). This fixture populates all five so the R-1 regression this file tests
+ * 3). This fixture populates all four so the R-1 regression this file tests
  * (cross-actor field-freeze on a searchParams-only navigation) isn't masked
  * by an unrelated required-field validation error.
  */
@@ -150,7 +150,7 @@ function buildActor(overrides: Partial<AdminActor>): AdminActor {
     sex: null,
     position: null,
     marketLocation: null,
-    capacityTons: 100,
+    website: null,
     otherCrops: null,
     technicalSupport: null,
     phone: '+255700000000',
